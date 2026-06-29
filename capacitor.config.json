@@ -1,0 +1,9 @@
+{
+  "appId": "com.justinoh.bjjhub",
+  "appName": "BJJ Hub",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0a0b0d"
+  }
+}

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BJJ Hub">
+<meta name="theme-color" content="#0a0b0d">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>BJJ Hub</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #0a0b0d; overflow: hidden; }
+
+  /* Full-bleed backdrop. A fixed element with inset:0 covers the WHOLE screen,
+     including the safe-area insets, in iOS standalone mode. This paints the
+     home-indicator strip the design colour instead of the web view's default
+     (light) backdrop — that light backdrop was the cream strip at the bottom. */
+  #bg { position: fixed; inset: 0; z-index: -1; background: #0a0b0d; }
+
+  /* The iframe fills the screen but STOPS above the bottom safe area, so the
+     variant's docked nav (pinned to the iframe's bottom edge) floats just above
+     the home indicator instead of being cut off behind it. The key trick:
+     env() is read HERE, in the top document, where iOS reports it honestly —
+     inside the iframe it reads 0, which is what kept breaking the nav. The
+     34px strip left below the iframe is covered by #bg, so the background still
+     reaches the very bottom edge. */
+  #stage {
+    position: fixed; top: 0; left: 0;
+    width: 100%;
+    height: calc(100vh - env(safe-area-inset-bottom));
+    border: 0; display: block; background: #0a0b0d;
+  }
+
+  /* ---- right-edge pull tab ---------------------------------------- */
+  #tab {
+    position: fixed; top: 50%; right: 0; transform: translateY(-50%);
+    width: 30px; height: 70px;
+    display: flex; align-items: center; justify-content: center;
+    padding-left: 4px;
+    background: rgba(20,20,24,.72);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,.14); border-right: 0;
+    border-radius: 14px 0 0 14px;
+    color: rgba(255,255,255,.82);
+    z-index: 30; cursor: pointer;
+    box-shadow: -6px 0 20px rgba(0,0,0,.28);
+    transition: transform .18s ease, background .18s ease;
+  }
+  #tab:active { background: rgba(40,40,46,.9); transform: translateY(-50%) scale(.96); }
+  #tab svg { width: 17px; height: 17px; }
+
+  /* ---- sheet + scrim ---------------------------------------------- */
+  #scrim {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    opacity: 0; pointer-events: none; transition: opacity .22s ease;
+    z-index: 40;
+  }
+  #scrim.open { opacity: 1; pointer-events: auto; }
+
+  #sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    background: rgba(22,22,25,.93);
+    -webkit-backdrop-filter: blur(26px) saturate(140%); backdrop-filter: blur(26px) saturate(140%);
+    border-top: 1px solid rgba(255,255,255,.1);
+    border-radius: 24px 24px 0 0;
+    padding: 10px 14px calc(18px + env(safe-area-inset-bottom)) 14px;
+    transform: translateY(105%); transition: transform .26s cubic-bezier(.32,.72,0,1);
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  #sheet.open { transform: translateY(0); }
+
+  .grip { width: 36px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.22);
+          margin: 4px auto 12px auto; }
+  .sheet-h { font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+             color: rgba(255,255,255,.42); padding: 0 8px 8px 8px; }
+
+  .opt {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px; border-radius: 16px; cursor: pointer;
+    transition: background .15s ease;
+  }
+  .opt:active { background: rgba(255,255,255,.06); }
+  .opt.on { background: rgba(255,255,255,.08); }
+
+  .sw { width: 36px; height: 36px; border-radius: 11px; flex: 0 0 auto;
+        border: 1px solid rgba(255,255,255,.16); }
+
+  .opt-txt { flex: 1 1 auto; min-width: 0; }
+  .opt-name { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+  .opt-desc { font-size: 12.5px; color: rgba(255,255,255,.5); margin-top: 2px;
+              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .opt-check { flex: 0 0 auto; width: 22px; height: 22px; color: #6ea0ff;
+               opacity: 0; transition: opacity .15s ease; }
+  .opt.on .opt-check { opacity: 1; }
+  .opt-check svg { width: 22px; height: 22px; }
+</style>
+</head>
+<body>
+
+  <div id="bg"></div>
+  <iframe id="stage" title="BJJ Hub"></iframe>
+
+  <div id="tab" role="button" aria-label="Switch design" title="Switch design">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round">
+      <path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>
+    </svg>
+  </div>
+
+  <div id="scrim"></div>
+  <div id="sheet" role="dialog" aria-label="Choose a design">
+    <div class="grip"></div>
+    <div class="sheet-h">Design</div>
+    <div id="opts"></div>
+  </div>
+
+<script>
+  /* Each entry maps to a bundled variant in /variants/. The swatch shows the
+     design's background + accent so the list reads as a palette at a glance. */
+  const DESIGNS = [
+    { id:'black',     file:'variants/black.html',     name:'Equinox Black',
+      desc:'OLED black, belt-blue, oversized numerals',  bg:'#0a0b0d', accent:'#4d7cff', dark:true },
+    { id:'daylight',  file:'variants/daylight.html',  name:'Daylight',
+      desc:'Warm off-white, ink + soft belt blue, serif', bg:'#f4f1ea', accent:'#2f62ea', dark:false },
+    { id:'stoic',     file:'variants/stoic.html',     name:'Stoic Journal',
+      desc:'Mindful: greeting, principle, dusty blue',    bg:'#f4f1ea', accent:'#5f86b0', dark:false },
+    { id:'timespent', file:'variants/timespent.html', name:'Timespent',
+      desc:'Friendly goal-tracker, sage green + peach',   bg:'#eef0f4', accent:'#5fbf4f', dark:false },
+    { id:'v1',        file:'variants/v1.html',        name:'V1 · Editorial Bone',
+      desc:'The earlier build, kept for reference',        bg:'#12110e', accent:'#c8a96a', dark:true },
+  ];
+
+  const KEY = 'bjjhub_design';
+  const BUILD = Date.now();  /* per-launch cache-buster so iOS never serves a stale design */
+  const stage = document.getElementById('stage');
+  const bgEl = document.getElementById('bg');
+  const sheet = document.getElementById('sheet');
+  const scrim = document.getElementById('scrim');
+  const optsEl = document.getElementById('opts');
+
+  let current = localStorage.getItem(KEY) || 'black';
+  if (!DESIGNS.some(d => d.id === current)) current = 'black';
+
+  const checkSVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"' +
+    ' stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
+  function buildList() {
+    optsEl.innerHTML = '';
+    DESIGNS.forEach(d => {
+      const row = document.createElement('div');
+      row.className = 'opt' + (d.id === current ? ' on' : '');
+      row.innerHTML =
+        '<div class="sw" style="background:linear-gradient(135deg,' + d.bg + ' 50%,' + d.accent + ' 50%)"></div>' +
+        '<div class="opt-txt"><div class="opt-name"></div><div class="opt-desc"></div></div>' +
+        '<div class="opt-check">' + checkSVG + '</div>';
+      row.querySelector('.opt-name').textContent = d.name;
+      row.querySelector('.opt-desc').textContent = d.desc;
+      row.addEventListener('click', () => select(d.id));
+      optsEl.appendChild(row);
+    });
+  }
+
+  function loadDesign(id) {
+    const d = DESIGNS.find(x => x.id === id) || DESIGNS[0];
+    /* Paint every layer the design colour and tell iOS which scheme the web
+       view backdrop should use, so nothing light leaks into the safe areas. */
+    document.documentElement.style.background = d.bg;
+    document.documentElement.style.colorScheme = d.dark ? 'dark' : 'light';
+    document.body.style.background = d.bg;
+    bgEl.style.background = d.bg;
+    stage.style.background = d.bg;
+    stage.src = d.file + '?v=' + BUILD;
+  }
+
+  function select(id) {
+    if (id !== current) {
+      current = id;
+      localStorage.setItem(KEY, id);
+      loadDesign(id);
+      buildList();
+    }
+    closeSheet();
+  }
+
+  function openSheet()  { buildList(); scrim.classList.add('open'); sheet.classList.add('open'); }
+  function closeSheet() { scrim.classList.remove('open'); sheet.classList.remove('open'); }
+
+  document.getElementById('tab').addEventListener('click', openSheet);
+  scrim.addEventListener('click', closeSheet);
+
+  /* The variants were built as standalone PWAs, so they show an
+     "Add to Home Screen" hint on iOS Safari. Inside this wrapper that hint is
+     wrong (we ARE the installed app), so hide it once each variant loads.
+     Same-origin, so the variant files themselves stay untouched. */
+  stage.addEventListener('load', () => {
+    try {
+      const idoc = stage.contentDocument;
+      if (!idoc) return;
+      const a = idoc.getElementById('a2hs');
+      if (a) a.style.display = 'none';
+      /* iOS: stop rubber-band overscroll from dragging the docked nav around. */
+      idoc.documentElement.style.overscrollBehavior = 'none';
+      if (idoc.body) idoc.body.style.overscrollBehavior = 'none';
+    } catch (e) { /* cross-origin in some contexts; ignore */ }
+  });
+
+  buildList();
+  loadDesign(current);
+</script>
+</body>
+</html>

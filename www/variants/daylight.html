@@ -1,0 +1,2297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BJJ Hub">
+<meta name="theme-color" content="#f3f1ea">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap" rel="stylesheet">
+<title>BJJ Training Hub</title>
+<style>
+  /* ============ DESIGN SYSTEM — "Stoic Light" ============
+     Calm daylight register, from Stoic + Timespent: warm off-white
+     canvas, white cards, ink-black as the structural colour, ONE soft
+     belt-blue accent for trained/progress states, generous whitespace.
+     Newsreader serif carries the reflective reading text (takeaways,
+     notes, game plan); Inter handles structure, labels, numerals.
+     Same variable NAMES as the Black build so all inline var() refs
+     resolve; the night toggle (data-theme=dark) is a calm dark. */
+  body[data-theme="light"] {
+    --bg: #f4f1ea;
+    --surface: #fffdf8;
+    --surface-2: #ece7db;
+    --ink: #1c1a16;
+    --ink-80: rgba(28, 26, 22, 0.84);
+    --ink-60: rgba(28, 26, 22, 0.56);
+    --ink-35: rgba(28, 26, 22, 0.32);
+    --ink-12: rgba(28, 26, 22, 0.11);
+    --ember: #2f62ea;            /* belt blue, deepened for white-bg contrast */
+    --ember-deep: #2350c8;
+    --ember-soft: rgba(47, 98, 234, 0.10);
+    --accent-2: #2f62ea;
+    --petrol: #efece1;           /* warm manila — the hero card surface */
+    --petrol-deep: #e4dfd0;
+    --cream: #1c1a16;            /* "on-surface" text is ink in daylight */
+    --good: #2e7d4f;
+    --warn: #b5791c;
+    --alert: #cc3b3b;
+    --on-accent: #ffffff;
+    --red: #cc3b3b; --green: #2e7d4f; --muted: rgba(28,26,22,0.56);
+    --chart-line: #2f62ea; --accent-text: #2350c8;
+    --shadow-sm: 0 1px 2px rgba(60, 50, 30, 0.05);
+    --shadow: 0 8px 26px rgba(60, 50, 30, 0.10);
+    --shadow-lg: 0 18px 46px rgba(60, 50, 30, 0.14);
+  }
+  /* Night toggle — a calm dark, not the Equinox OLED black */
+  body[data-theme="dark"] {
+    --bg: #16151a;
+    --surface: #201f26;
+    --surface-2: #2a2933;
+    --ink: #f3f1ea;
+    --ink-80: rgba(243, 241, 234, 0.84);
+    --ink-60: rgba(243, 241, 234, 0.58);
+    --ink-35: rgba(243, 241, 234, 0.34);
+    --ink-12: rgba(243, 241, 234, 0.12);
+    --ember: #7da2ff;
+    --ember-deep: #5a86ff;
+    --ember-soft: rgba(125, 162, 255, 0.16);
+    --accent-2: #9fbcff;
+    --petrol: #201f26;
+    --petrol-deep: #16151a;
+    --cream: #f3f1ea;
+    --good: #4bbf86;
+    --warn: #e6b450;
+    --alert: #ff7a7a;
+    --on-accent: #16151a;
+    --red: #ff7a7a; --green: #4bbf86; --muted: rgba(243,241,234,0.58);
+    --chart-line: #7da2ff; --accent-text: #9fbcff;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 22px 60px rgba(0, 0, 0, 0.55);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  html { height: 100%; }
+  body { min-height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    /* Generous bottom space so floating tab bar NEVER overlaps content */
+    padding-bottom: calc(100px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing: antialiased;
+    transition: background .25s ease, color .25s ease;
+  }
+  /* Bottom fade: hides content scrolling behind/under the floating tab bar */
+  body::after {
+    content: "";
+    position: fixed; left: 0; right: 0; bottom: 0;
+    height: calc(80px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--bg) 55%, transparent);
+    z-index: 25; pointer-events: none;
+  }
+  ::selection { background: var(--ember); color: #fff; }
+
+  .serif { font-family: "Inter", sans-serif; }
+  /* oversized display numerals/headlines, Eight-Sleep/Equinox style */
+  .display { font-family: "Inter", sans-serif; font-weight: 800; letter-spacing: -0.03em; }
+
+  /* ----- header ----- */
+  header.app {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    padding: calc(env(safe-area-inset-top) + 14px) 18px 12px;
+    border-bottom: 1px solid var(--ink-12);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  header.app .brand { display: flex; align-items: center; gap: 9px; }
+  header.app .brand .mark {
+    display: inline-flex; align-items: center; color: var(--ember);
+  }
+  header.app .brand .mark svg { width: 23px; height: 23px; display: block; }
+  header.app .brand h1 { font-family: "Inter", sans-serif; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+  header.app .brand .sub { font-size: 11px; color: var(--ink-60); margin-top: 1px; letter-spacing: .01em; }
+  header.app .hdr-actions { display: flex; align-items: center; gap: 6px; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid var(--ink-12); background: var(--surface);
+    color: var(--ink); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .15s, background .15s;
+  }
+  .icon-btn:hover { transform: translateY(-1px); background: var(--surface-2); }
+  .icon-btn:active { transform: translateY(0); }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  main { padding: 18px 16px 0; max-width: 560px; margin: 0 auto; }
+  .view { display: none; }
+  .view.active { display: block; animation: fade .22s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+
+  /* ----- editorial blocks ----- */
+  .card {
+    background: var(--surface); border: 1px solid var(--ink-12);
+    border-radius: 16px; padding: 18px; margin-bottom: 12px;
+  }
+  .card-h {
+    font-family: "Inter", sans-serif;
+    font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .16em;
+    color: var(--ink-60); margin-bottom: 13px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .card-h .left { display: flex; align-items: center; gap: 8px; }
+  .card-h .left svg { width: 14px; height: 14px; color: var(--ember); }
+  .card h3 { font-family: "Inter", sans-serif; font-size: 16px; font-weight: 700; margin: 13px 0 5px; letter-spacing: -0.01em; }
+  .card .hint { font-size: 13.5px; color: var(--ink-60); line-height: 1.55; }
+  ul.bullets { padding-left: 20px; }
+  ul.bullets li { margin: 5px 0; line-height: 1.5; }
+
+  /* pills */
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 500; letter-spacing: .01em;
+    background: var(--surface-2); border: 1px solid var(--ink-12); color: var(--ink-60);
+  }
+  .pill.ember { color: var(--ember); border-color: color-mix(in srgb, var(--ember) 35%, transparent); background: color-mix(in srgb, var(--ember) 10%, transparent); }
+  .pill.good { color: var(--good); border-color: color-mix(in srgb, var(--good) 35%, transparent); background: color-mix(in srgb, var(--good) 10%, transparent); }
+  .pill.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+  .pill.alert { color: var(--alert); border-color: color-mix(in srgb, var(--alert) 35%, transparent); background: color-mix(in srgb, var(--alert) 10%, transparent); }
+  .pill.petrol { color: var(--ink); background: var(--surface-2); border-color: var(--ink-12); }
+
+  /* ============ TODAY: contextual hero ============ */
+  .day-strip {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin: 2px 2px 16px;
+  }
+  .day-strip .dow {
+    font-family: "Inter", sans-serif; font-size: 30px; font-weight: 800;
+    letter-spacing: -0.03em; line-height: 1;
+  }
+  .day-strip .dow em { font-style: normal; color: var(--ember); }
+  .day-strip .meta { font-size: 12px; color: var(--ink-60); text-align: right; letter-spacing: .01em; }
+
+  /* Contextual hero — charcoal panel with a single accent glow, no chrome */
+  .action-card {
+    position: relative; overflow: hidden;
+    background: var(--petrol); color: var(--cream);
+    border: 1px solid var(--ink-12);
+    border-radius: 20px; padding: 22px 22px 20px;
+    margin-bottom: 12px;
+  }
+  .action-card::before {
+    content: ""; position: absolute; right: -60px; top: -80px;
+    width: 240px; height: 200px; pointer-events: none;
+    background: radial-gradient(closest-side, var(--ember-soft), transparent 70%);
+  }
+  .action-card .kicker {
+    font-size: 10.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--ember); position: relative;
+  }
+  .action-card h2 {
+    font-family: "Inter", sans-serif; font-weight: 800;
+    font-size: 27px; letter-spacing: -0.03em; line-height: 1.1;
+    margin: 9px 0 11px; position: relative;
+  }
+  .action-card h2 em { font-style: normal; color: var(--ember); }
+  .action-card p { color: var(--ink-60); font-size: 14px; line-height: 1.55; position: relative; }
+  .action-card .action-row {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; position: relative;
+  }
+  .action-card .ring { display: none; }
+
+  .stat-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    margin-bottom: 12px;
+  }
+  .stat-block {
+    background: var(--surface); border: 1px solid var(--ink-12); border-radius: 14px;
+    padding: 14px 8px 12px; text-align: center;
+  }
+  .stat-block .n { font-family: "Inter", sans-serif; font-size: 25px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+  .stat-block .l { font-size: 9.5px; color: var(--ink-60); text-transform: uppercase; letter-spacing: .1em; margin-top: 6px; font-weight: 500; }
+  .stat-block.ember .n { color: var(--ember); }
+
+  /* 3-up stat row used by the weight panel + sync panel */
+  .bigstat { display: flex; gap: 8px; margin-bottom: 4px; }
+  .bigstat .stat { flex: 1; background: var(--surface-2); border: 1px solid var(--ink-12); border-radius: 12px; padding: 13px 8px; text-align: center; }
+  .bigstat .num { font-family: "Inter", sans-serif; font-size: 22px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+  .bigstat .lbl { font-size: 9.5px; color: var(--ink-60); text-transform: uppercase; letter-spacing: .1em; margin-top: 5px; font-weight: 500; }
+
+  /* forms */
+  input[type=text], input[type=number], input[type=date], input[type=url], textarea, select {
+    width: 100%; background: var(--surface-2); border: 1px solid var(--ink-12); border-radius: 12px;
+    color: var(--ink); padding: 11px 13px; font-size: 15px;
+    font-family: "Inter", sans-serif; margin-bottom: 8px;
+    -webkit-appearance: none; appearance: none;
+  }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--ember); }
+  textarea { min-height: 66px; resize: vertical; line-height: 1.5; }
+  label.f { display: block; font-size: 11px; font-weight: 600; color: var(--ink-60); margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .12em; }
+  .row2 { display: flex; gap: 8px; } .row2 > * { flex: 1; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .chip {
+    padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 500;
+    background: var(--surface); border: 1px solid var(--ink-12); color: var(--ink-60); cursor: pointer;
+    transition: all .15s;
+  }
+  .chip:hover { color: var(--ink); }
+  .chip.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+
+  /* Primary = white pill, black text (Equinox / Gymshark signature CTA).
+     Belt blue is reserved for state, never chrome. */
+  button.primary, button.accent {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 13px 18px; border-radius: 999px; border: none;
+    background: var(--ink); color: var(--bg);
+    font-size: 14.5px; font-weight: 700; letter-spacing: .005em;
+    font-family: "Inter", sans-serif; cursor: pointer; margin-top: 4px;
+    transition: transform .15s, opacity .15s;
+  }
+  button.primary:hover { transform: translateY(-1px); opacity: .9; }
+  button.primary:active { transform: translateY(0); }
+  button.ghost {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 14px; border-radius: 999px; border: 1px solid var(--ink-12);
+    background: var(--surface-2); color: var(--ink-80);
+    font-size: 13px; font-weight: 600;
+    font-family: "Inter", sans-serif; cursor: pointer;
+    transition: all .15s;
+  }
+  button.ghost:hover { border-color: var(--ink-35); color: var(--ink); }
+  button.ghost.danger { color: var(--alert); border-color: color-mix(in srgb, var(--alert) 35%, transparent); background: color-mix(in srgb, var(--alert) 8%, transparent); }
+  button.ghost.light { color: var(--cream); border-color: var(--ink-12); background: color-mix(in srgb, var(--cream) 7%, transparent); }
+  button.ghost.light:hover { background: color-mix(in srgb, var(--cream) 12%, transparent); border-color: var(--ink-35); }
+
+  .seg {
+    display: flex; background: var(--surface-2);
+    border-radius: 12px; padding: 3px; margin-bottom: 14px;
+    border: 1px solid var(--ink-12);
+  }
+  .seg button {
+    flex: 1; padding: 9px 4px; border: none; border-radius: 10px; background: transparent;
+    color: var(--ink-60); font-weight: 600; font-size: 13px;
+    font-family: "Inter", sans-serif; cursor: pointer; transition: all .15s;
+  }
+  .seg button.on { background: var(--ink); color: var(--bg); }
+
+  /* list items */
+  .item { padding: 13px 0; border-bottom: 1px solid var(--ink-12); cursor: pointer; }
+  .item:last-child { border-bottom: none; }
+  .item .t {
+    font-family: "Inter", sans-serif; font-weight: 600; font-size: 15px; letter-spacing: -0.01em;
+    display: flex; align-items: center; gap: 8px; justify-content: space-between;
+  }
+  .item .m { font-size: 12.5px; color: var(--ink-60); margin-top: 3px; letter-spacing: .01em; }
+  .item .detail { display: none; margin-top: 10px; font-size: 14px; line-height: 1.55; }
+  .item.open .detail { display: block; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+  .dot.g { background: var(--good); } .dot.y { background: var(--warn); } .dot.r { background: var(--alert); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; color: var(--ink-60); font-weight: 600; padding: 7px 6px; border-bottom: 1px solid var(--ink-12); font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; }
+  td { padding: 8px 6px; border-bottom: 1px solid var(--ink-12); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+
+  .flowbox {
+    background: var(--surface-2); border-radius: 14px; padding: 12px 14px;
+    font-size: 12.5px; font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    white-space: pre-wrap; color: var(--ember); line-height: 1.7;
+    border: 1px solid var(--ink-12);
+  }
+
+  .acc > .acc-h {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 13px 0; cursor: pointer; font-weight: 600;
+    border-bottom: 1px solid var(--ink-12);
+    font-family: "Inter", sans-serif; font-size: 14.5px; letter-spacing: -0.01em;
+  }
+  .acc > .acc-b { display: none; padding: 12px 0; border-bottom: 1px solid var(--ink-12); }
+  .acc.open > .acc-b { display: block; }
+  .acc .car { color: var(--ink-35); transition: transform .15s; }
+  .acc .car svg { width: 14px; height: 14px; }
+  .acc.open .car { transform: rotate(90deg); }
+
+  /* ============ DOCKED TAB BAR ============
+     Background fills to the bottom edge; the tab row is padded up above the
+     home indicator (env safe-area). No floating gap, and tabs never blocked. */
+  nav.tabs {
+    position: fixed; z-index: 30;
+    left: 0; right: 0; bottom: 0;
+    display: flex;
+    background: color-mix(in srgb, var(--surface) 92%, #000);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    border-top: 1px solid var(--ink-12);
+    border-radius: 18px 18px 0 0;
+    height: 62px; box-sizing: content-box;
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -6px 30px rgba(0, 0, 0, 0.18);
+  }
+  nav.tabs button {
+    flex: 1; background: none; border: none;
+    color: var(--ink-35);
+    font-family: "Inter", sans-serif;
+    font-size: 9.5px; font-weight: 600; letter-spacing: .03em;
+    cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    transition: color .15s;
+    position: relative;
+  }
+  nav.tabs button .ic { width: 21px; height: 21px; display: flex; align-items: center; justify-content: center; }
+  nav.tabs button .ic svg { width: 21px; height: 21px; stroke-width: 1.7; }
+  nav.tabs button.on { color: var(--ember); }
+  nav.tabs button.on .ic svg { stroke-width: 2.2; }
+  /* active LED pip above the icon (Eight Sleep / Gymshark) */
+  nav.tabs button.on::before {
+    content: ""; position: absolute; top: 7px; width: 4px; height: 4px; border-radius: 50%;
+    background: var(--ember); box-shadow: 0 0 8px var(--ember);
+  }
+
+  /* misc */
+  .countwrap { display: flex; gap: 10px; margin-bottom: 14px; }
+  .count {
+    flex: 1; position: relative; overflow: hidden;
+    background: var(--surface); color: var(--cream);
+    border: 1px solid var(--ink-12);
+    border-radius: 16px; padding: 16px 14px;
+  }
+  .count::before {
+    content: ""; position: absolute; right: -40px; top: -50px;
+    width: 150px; height: 130px; pointer-events: none;
+    background: radial-gradient(closest-side, var(--ember-soft), transparent 70%);
+  }
+  .count .ring { display: none; }
+  .count .days {
+    font-family: "Inter", sans-serif; font-size: 46px; font-weight: 800; letter-spacing: -0.05em;
+    line-height: 1; position: relative; color: var(--ember);
+  }
+  .count .days em { font-style: normal; color: var(--ember); }
+  .count .ev { font-size: 12px; font-weight: 600; margin-top: 8px; position: relative; color: var(--cream); letter-spacing: -0.005em; }
+  .count .dt { font-size: 11px; color: var(--ink-60); position: relative; }
+
+  .banner {
+    background: var(--ember-soft); border: 1px solid color-mix(in srgb, var(--ember) 30%, transparent);
+    color: var(--ink); border-radius: 16px; padding: 12px 14px;
+    font-size: 13.5px; margin-bottom: 14px;
+  }
+  body[data-theme="dark"] .banner { background: var(--ember-soft); }
+  .banner.good { background: color-mix(in srgb, var(--good) 12%, transparent); border-color: color-mix(in srgb, var(--good) 40%, transparent); }
+  .check { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; cursor: pointer; }
+  .check .box {
+    width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--ink-35); flex: none;
+    display: flex; align-items: center; justify-content: center; margin-top: 1px;
+    transition: all .12s;
+  }
+  .check .box svg { width: 12px; height: 12px; color: var(--bg); display: none; }
+  .check.done .box { background: var(--ink); border-color: var(--ink); }
+  .check.done .box svg { display: block; }
+  .check.done .txt { color: var(--ink-35); text-decoration: line-through; }
+  .star {
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--ink-35); cursor: pointer; padding: 4px;
+  }
+  .star svg { width: 18px; height: 18px; }
+  .star.on { color: var(--ember); }
+  .star.on svg { fill: var(--ember); }
+  .empty { color: var(--ink-60); font-size: 13.5px; text-align: center; padding: 18px 0; font-style: italic; }
+  a.vlink {
+    color: var(--ember); font-weight: 500; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  a.vlink svg { width: 14px; height: 14px; }
+  svg.chart { width: 100%; height: 150px; display: block; }
+  .scribble {
+    position: relative; white-space: nowrap;
+  }
+  .scribble::after {
+    content: ""; position: absolute; left: -2%; bottom: -0.08em; width: 104%; height: 0.3em;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 24' preserveAspectRatio='none'%3E%3Cpath d='M4 16 C 60 6, 120 22, 180 12 S 270 8, 296 14' fill='none' stroke='%234d7cff' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+  }
+  .ic-inline { display: inline-flex; vertical-align: -2px; }
+  .ic-inline svg { width: 14px; height: 14px; }
+
+  /* ============ CALENDAR (Equinox Activity-style Log) ============ */
+  .cal-card { padding: 16px 16px 14px; }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .cal-title { font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+  .cal-nav {
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--ink-12);
+    background: var(--surface-2); color: var(--ink-60); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cal-nav:hover { color: var(--ink); }
+  .cal-nav.prev svg { transform: rotate(180deg); }
+  .cal-metric { display: flex; align-items: baseline; gap: 10px; margin-bottom: 16px; }
+  .cal-num { font-family: "Inter", sans-serif; font-size: 52px; font-weight: 800; letter-spacing: -0.05em; line-height: .9; color: var(--ember); }
+  .cal-unit { font-size: 12px; color: var(--ink-60); font-weight: 500; line-height: 1.3; text-transform: uppercase; letter-spacing: .08em; }
+  .cal-unit .cal-sub { color: var(--ink-35); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-dow { margin-bottom: 6px; }
+  .cal-wd { text-align: center; font-size: 10px; font-weight: 600; color: var(--ink-35); text-transform: uppercase; letter-spacing: .06em; }
+  .cal-cell {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    position: relative; border-radius: 50%; font-size: 12.5px; color: var(--ink-60);
+    cursor: pointer; transition: all .12s; font-weight: 500;
+  }
+  .cal-cell.empty { pointer-events: none; }
+  .cal-cell:not(.empty):not(.has):hover { background: var(--surface-2); color: var(--ink); }
+  .cal-cell.has { background: var(--ember); color: #fff; font-weight: 700; }
+  .cal-cell.has:hover { background: var(--ember-deep); }
+  .cal-cell.today { box-shadow: inset 0 0 0 1.5px var(--ink-35); color: var(--ink); }
+  .cal-cell.has.today { box-shadow: inset 0 0 0 1.5px #fff; }
+  .cal-cell.sel { box-shadow: inset 0 0 0 2px var(--ember); color: var(--ember); }
+  .cal-cell.has.sel { box-shadow: inset 0 0 0 2px #fff; color: #fff; }
+  .cal-legend { display: flex; align-items: center; gap: 16px; margin-top: 14px; font-size: 11px; color: var(--ink-60); }
+  .cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .cal-legend i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .cal-legend .lg-has { background: var(--ember); }
+  .cal-legend .lg-today { box-shadow: inset 0 0 0 1.5px var(--ink-35); }
+  .cal-clear { margin-left: auto; background: none; border: none; color: var(--ember); font-size: 11px; font-weight: 600; cursor: pointer; font-family: "Inter", sans-serif; }
+
+  /* date sub-headers in the session list */
+  .log-date-head {
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--ink-35); padding: 14px 0 4px; border-bottom: none;
+  }
+  .log-date-head:first-child { padding-top: 2px; }
+
+  /* ============ STEPPER / QUICK-ADD (Timespent) ============ */
+  .stepper-row { display: flex; gap: 6px; margin: 2px 0 10px; }
+  .stepper-row .step {
+    flex: 1; padding: 10px 0; border-radius: 10px; border: 1px solid var(--ink-12);
+    background: var(--surface-2); color: var(--ink-80); cursor: pointer;
+    font-family: "Inter", sans-serif; font-size: 13.5px; font-weight: 600;
+    font-variant-numeric: tabular-nums; transition: all .12s;
+  }
+  .stepper-row .step:hover { border-color: var(--ember); color: var(--ember); }
+  .stepper-row .step:active { background: var(--ember-soft); }
+
+  /* ============ CONSISTENCY HEATMAP (GitHub-style) ============ */
+  .heat-wrap { display: flex; gap: 3px; margin-top: 4px; overflow: hidden; }
+  .heat-col { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+  .heat-cell { aspect-ratio: 1; border-radius: 3px; background: var(--surface-2); }
+  .heat-cell.l1 { background: color-mix(in srgb, var(--ember) 35%, var(--surface-2)); }
+  .heat-cell.l2 { background: color-mix(in srgb, var(--ember) 65%, var(--surface-2)); }
+  .heat-cell.l3 { background: var(--ember); }
+  .heat-legend { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 8px; font-size: 10px; color: var(--ink-35); }
+  .heat-legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; background: var(--surface-2); }
+  .heat-legend i.l1 { background: color-mix(in srgb, var(--ember) 35%, var(--surface-2)); }
+  .heat-legend i.l2 { background: color-mix(in srgb, var(--ember) 65%, var(--surface-2)); }
+  .heat-legend i.l3 { background: var(--ember); }
+
+  /* ============ STOIC LIGHT type treatment ============
+     Lowercase day headline + Newsreader serif for the reflective reading
+     text, so the content reads like a journal while the chrome stays Inter. */
+  .day-strip .dow { text-transform: lowercase; font-weight: 700; }
+  .item .detail p, .acc > .acc-b li, .action-card p {
+    font-family: "Newsreader", Georgia, serif;
+    font-size: 15px; line-height: 1.62; letter-spacing: 0;
+  }
+  .item .detail p b { font-family: "Inter", sans-serif; font-weight: 600; }
+  .action-card .kicker { letter-spacing: .14em; }
+</style>
+</head>
+<body data-theme="light">
+
+<header class="app">
+  <div class="brand">
+    <span class="mark"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="mkL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe0ff"/><stop offset="1" stop-color="#7ea3ff"/></linearGradient><linearGradient id="mkR" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f50b8"/><stop offset="1" stop-color="#152a6e"/></linearGradient><linearGradient id="mkB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b82f2"/><stop offset="1" stop-color="#314fb0"/></linearGradient></defs><polygon points="24,6 7,40 24,25" fill="url(#mkL)"/><polygon points="24,6 41,40 24,25" fill="url(#mkR)"/><polygon points="7,40 41,40 24,25" fill="url(#mkB)"/></svg></span>
+    <div>
+      <h1>BJJ Hub</h1>
+      <div class="sub" id="hdrSub"></div>
+    </div>
+  </div>
+  <div class="hdr-actions">
+    <button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme"></button>
+  </div>
+</header>
+
+<main>
+  <div id="a2hs" class="banner" style="display:none">
+    <b>Install:</b> tap the Share button in Safari, then <b>Add to Home Screen</b>. The app runs full-screen and your logs stay saved on this phone.
+  </div>
+  <div id="updateBanner" class="banner good" style="display:none; cursor:pointer;" onclick="window.location.reload()">
+    <b>New version available</b> — tap to refresh.
+  </div>
+
+  <!-- ==================== TODAY ==================== -->
+  <section class="view" id="view-today"></section>
+
+  <!-- ==================== LOG ==================== -->
+  <section class="view" id="view-log">
+    <div class="seg" id="logSeg">
+      <button data-seg="train" class="on">Training</button>
+      <button data-seg="snc">S&amp;C</button>
+      <button data-seg="weight">Weight</button>
+    </div>
+    <div id="logCal"></div>
+    <div id="logFormWrap"></div>
+    <div class="card">
+      <div class="card-h"><span class="left" data-icon="history" id="logHistHead">History</span></div>
+      <div id="logHistory"></div>
+    </div>
+  </section>
+
+  <!-- ==================== LIBRARY ==================== -->
+  <section class="view" id="view-lib">
+    <div class="card" id="filmCard">
+      <div class="card-h">
+        <span class="left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10 9.3 L15 12 L10 14.7 Z" fill="currentColor" stroke="none"/></svg> Film room</span>
+        <button class="ghost" id="vidRefresh">Refresh</button>
+      </div>
+      <div id="videoList"></div>
+    </div>
+    <div class="card" style="padding:14px">
+      <input type="text" id="libSearch" placeholder="Search techniques…" style="margin-bottom:10px">
+      <div class="chips" id="libPosChips"></div>
+      <div class="chips" id="libConfChips" style="margin-bottom:0"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="left" data-icon="book">Technique Library</span><button class="ghost" id="addTechBtn">+ Add</button></div>
+      <div id="techForm" style="display:none; border-bottom:1px solid var(--ink-12); padding-bottom:14px; margin-bottom:10px;">
+        <input type="text" id="tfName" placeholder="Technique name">
+        <div class="row2">
+          <select id="tfCat"></select>
+          <select id="tfPos"></select>
+        </div>
+        <div class="row2">
+          <select id="tfConf">
+            <option value="New">New</option>
+            <option value="Developing">Developing</option>
+            <option value="Confident">Confident</option>
+          </select>
+          <select id="tfFrom">
+            <option>Coach Neoh</option><option>Class</option><option>Open Mat</option><option>Self-Study</option>
+          </select>
+        </div>
+        <input type="url" id="tfVideo" placeholder="Video link (optional)">
+        <textarea id="tfNotes" placeholder="Notes / steps"></textarea>
+        <button class="primary" id="tfSave">Save Technique</button>
+      </div>
+      <div id="techList"></div>
+    </div>
+  </section>
+
+  <!-- ==================== COMP ==================== -->
+  <section class="view" id="view-comp">
+    <div class="countwrap" id="compCounts"></div>
+    <div class="card">
+      <div class="card-h"><span class="left" data-icon="scale">Weight</span></div>
+      <div id="weightPanel"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="left" data-icon="target">Comp Prep Goals</span><button class="ghost" id="addGoalBtn">+ Add</button></div>
+      <p class="hint" style="margin-bottom:6px">Tap status to cycle: Not Started → In Progress → Confident</p>
+      <div id="goalForm" style="display:none; border-bottom:1px solid var(--ink-12); padding-bottom:14px; margin-bottom:10px;">
+        <input type="text" id="gfGoal" placeholder="Goal">
+        <div class="row2">
+          <select id="gfCat"><option>Guard</option><option>Takedown</option><option>Game Plan</option><option>Weight</option><option>Cardio</option></select>
+          <select id="gfPri"><option>P1</option><option selected>P2</option><option>P3</option></select>
+        </div>
+        <input type="date" id="gfDate">
+        <textarea id="gfNotes" placeholder="Notes"></textarea>
+        <button class="primary" id="gfSave">Save Goal</button>
+      </div>
+      <div id="goalList"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="left" data-icon="flag">Game Plan — Gi</span></div>
+      <div id="gpGi"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="left" data-icon="flag">Game Plan — NoGi</span></div>
+      <div id="gpNogi"></div>
+    </div>
+  </section>
+
+  <!-- ==================== PLAN ==================== -->
+  <section class="view" id="view-plan">
+    <div class="card">
+      <div class="card-h"><span class="left" data-icon="dumbbell">S&amp;C: Comp Prep Plan</span></div>
+      <div id="sncPhase"></div>
+      <div id="sncPlan"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="left" data-icon="utensils">Nutrition</span></div>
+      <div id="nutrition"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="left" data-icon="calendar">Weekly Schedule</span></div>
+      <div id="schedule"></div>
+    </div>
+  </section>
+
+  <!-- ==================== PROFILE ==================== -->
+  <section class="view" id="view-profile">
+    <div id="profileBody"></div>
+    <div class="card">
+      <div class="card-h"><span class="left" data-icon="cloud">Sync</span><span class="pill" id="syncStatus">Off</span></div>
+      <div id="syncPanel"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="left" data-icon="save">Data</span></div>
+      <p class="hint" style="margin-bottom:10px">Backup is local, works even without sync.</p>
+      <div class="row2">
+        <button class="ghost" id="exportBtn" style="width:100%">Export backup</button>
+        <button class="ghost" id="importBtn" style="width:100%">Import backup</button>
+      </div>
+      <textarea id="dataBox" style="display:none; margin-top:8px" placeholder="Paste backup JSON here, then tap Import again"></textarea>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button data-view="today" class="on"><span class="ic"></span>Today</button>
+  <button data-view="log"><span class="ic"></span>Log</button>
+  <button data-view="lib"><span class="ic"></span>Library</button>
+  <button data-view="plan"><span class="ic"></span>Plan</button>
+  <button data-view="profile"><span class="ic"></span>Me</button>
+</nav>
+
+<script>
+"use strict";
+/* ============================================================
+   ICON SYSTEM — inline Lucide-style line icons.
+   Stroke-based, 24x24 viewBox, currentColor, no external deps.
+   ============================================================ */
+const ICONS = {
+  clipboard: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h4"/>',
+  sun: '<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/><circle cx="12" cy="12" r="4"/>',
+  moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+  target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  pencil: '<path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>',
+  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  trophy: '<path d="M7 4h10v3a5 5 0 0 1-10 0V4z"/><path d="M7 4H4v2a3 3 0 0 0 3 3M17 4h3v2a3 3 0 0 1-3 3"/><path d="M12 12v4M8 21h8M10 17h4l-.5 4h-3l-.5-4z"/>',
+  dumbbell: '<path d="M14.4 14.4 9.6 9.6"/><path d="M18.66 17.66l1.42-1.42a1 1 0 0 0 0-1.42L17.95 12.7a1 1 0 0 0-1.42 0L15.1 14.14"/><path d="M5.34 6.34 3.92 7.76a1 1 0 0 0 0 1.42L6.05 11.3a1 1 0 0 0 1.42 0l1.43-1.44"/><path d="m2.5 21.5 1.4-1.4M21.5 2.5l-1.4 1.4"/><path d="m15.5 8.5 1-1a2.83 2.83 0 1 1 4 4l-1 1M4.5 19.5l1-1M8.5 15.5l-1 1a2.83 2.83 0 1 1-4-4l1-1"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/>',
+  pin: '<path d="M12 21s-7-7.58-7-12a7 7 0 0 1 14 0c0 4.42-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+  scale: '<path d="M16 16.5c0 1.4 1.4 2.5 3 2.5s3-1.1 3-2.5L19 8M8 16.5c0 1.4-1.4 2.5-3 2.5S2 17.9 2 16.5L5 8M7 21h10M12 3v18M3 7h18l-3 1H6L3 7z"/>',
+  chevronRight: '<polyline points="9 18 15 12 9 6"/>',
+  chevronDown: '<polyline points="6 9 12 15 18 9"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  play: '<polygon points="5 3 19 12 5 21 5 3"/>',
+  flag: '<path d="M4 22V2M4 4h13l-2 4 2 4H4"/>',
+  utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h0a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-3 4.5V12c0 1.7 1.3 3 3 3z"/>',
+  history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+  cloud: '<path d="M17.5 19a4.5 4.5 0 1 0 0-9 6 6 0 0 0-11.4-2A5 5 0 0 0 6 18h11.5z"/>',
+  save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+  edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+  trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  arrowRight: '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
+  zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  notebook: '<path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><rect x="6" y="3" width="16" height="18" rx="2"/>',
+  refresh: '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>'
+};
+function icon(name, opts) {
+  const o = opts || {};
+  const size = o.size || 18;
+  const sw = o.strokeWidth || 1.8;
+  const body = ICONS[name];
+  if (!body) return "";
+  const fill = name === "star" && o.filled ? "currentColor" : "none";
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="${fill}" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${o.cls?` class="${o.cls}"`:""}>${body}</svg>`;
+}
+const TAB_ICONS = { today:"target", log:"pencil", lib:"book", comp:"trophy", plan:"clipboard", profile:"user" };
+const CARD_ICONS = { history:"history", book:"book", scale:"scale", target:"target", flag:"flag", dumbbell:"dumbbell", utensils:"utensils", calendar:"calendar", cloud:"cloud", save:"save", pin:"pin" };
+
+/* ============================================================
+   SEED DATA - extracted from the Notion BJJ Training Hub
+   ============================================================ */
+const PROFILE = {
+  belt: "Blue (Oct 2024)", gym: "Carpe Diem, Singapore", since: "January 2023",
+  weightKg: 75, weightLimitKg: 77.1, weightGoalKg: 76,
+  weightClass: "Masters 30+ / 170 lbs (77.1 kg)", coach: "Neoh",
+  frequency: "4x/week + privates every 2 weeks"
+};
+/* User-editable profile fields, persisted to S.profile. Seed values inferred
+   from the Notion hub; numerics blank until you fill them in. */
+const PROFILE_DEFAULTS = {
+  height: "", age: "", style: "",
+  giGame: "Takedown attempt opens (single leg, collar drag entry). If no takedown by ~1 min, pull guard to spider → lasso spider, then sweep (far leg). Top: pass to side control, then sub from dominance.",
+  nogiGame: "Arm drag / snap down → single leg with trip finish. If denied, seated guard. From seated: arm drag to back, butterfly sweep. Top: side control → americana, arm crusher, or NS / darce in transition.",
+  subChain: "Side control → north-south → armbar. Side control: americana, 4-finger lapel choke, arm crusher. Cross collar choke (deep grip) as a hub that opens back takes and sweeps.",
+  topPosition: "Side control (high-confidence subs)",
+  favoriteGuard: "Lasso spider (gi), seated guard (nogi)",
+  injuries: ""
+};
+const COMPS = [
+  { name: "Carpe Diem Internal Comp", date: "2026-07-05", note: "Warm-up comp. Dress rehearsal: test the full game plan in a lower-stakes setting." },
+  { name: "Grappling Industries", date: "2026-07-26", note: "Masters 30+ / 170 lbs. Both gi and nogi. The main event. Rounds are 5 min." }
+];
+
+const SEED_TECHNIQUES = [
+ {name:"Lasso Guard Pass",category:"Pass",position:"Guard (Top)",confidence:"New",learnedFrom:"Class",video:null,notes:"When opponent has you in lasso spider guard. Pommel spider guard hand inside in a circle while using knee to bump lasso leg to loosen grip. After spider hand is free, frame the leg while tripod-ing and circling and creating distance. Pop lasso hand with bicep, then go for leg drag or knee cut."},
+ {name:"Butterfly Sweep",category:"Sweep",position:"Half Guard",confidence:"Developing",learnedFrom:"Coach Neoh",video:null,notes:"Win underhook, frame, hip out, re-insert butterfly hook, trap arm, lift to levitate, post and complete sweep to side mount."},
+ {name:"Sit-Up Sweep",category:"Sweep",position:"Guard (Bottom)",confidence:"Developing",learnedFrom:"Coach Neoh",video:null,notes:"From closed guard: sit up like going for kimura, release legs, feet to mat, bump hip toward kimura arm. End in mount."},
+ {name:"Americana",category:"Submission",position:"Side Control",confidence:"Confident",learnedFrom:"Class",video:null,notes:"Go-to from side control. High confidence."},
+ {name:"Flower Sweep",category:"Sweep",position:"Guard (Bottom)",confidence:"Developing",learnedFrom:"Coach Neoh",video:null,notes:"From closed guard: shield knee, grab wrist across body to prevent posting, kick opposite leg to sweep."},
+ {name:"Lasso Spider Guard",category:"Control",position:"Guard (Bottom)",confidence:"New",learnedFrom:"Coach Neoh",video:null,notes:"Entry: spider guard first, then transition to lasso. Go-to guard for comp. Fallback after failed takedown."},
+ {name:"Darce Escape",category:"Escape",position:"Side Control",confidence:"New",learnedFrom:"Coach Neoh",video:null,notes:"Get arm north, then get on your back. Minimal detail. Revisit with Neoh."},
+ {name:"Darce Choke",category:"Submission",position:"Side Control",confidence:"New",learnedFrom:"Class",video:null,notes:"Basic mechanics known but low success rate. Developing."},
+ {name:"Guard Pull (from failed takedown)",category:"Transition",position:"Standing",confidence:"New",learnedFrom:"Coach Neoh",video:null,notes:"If takedown fails, don't hang in between. Go straight to guard pull, then spider, then lasso spider. Decision point: ~1 min of takedown attempts, then pull."},
+ {name:"Lasso Sweep (vs Kneeling Opponent)",category:"Sweep",position:"Guard (Bottom)",confidence:"New",learnedFrom:"Coach Neoh",video:null,notes:"When opponent knees on mat and hunkers down: bring lasso leg under armpit, turn perpendicular, other leg base on mat, sweep."},
+ {name:"Pendulum Sweep (Armlock Variation)",category:"Sweep",position:"Guard (Bottom)",confidence:"Developing",learnedFrom:"Coach Neoh",video:null,notes:"When opponent has hands on chest, swim under leg for armlock setup, swing legs up but kick near-side to sweep instead."},
+ {name:"Meragali Lasso Sweep",category:"Sweep",position:"Guard (Bottom)",confidence:"New",learnedFrom:"Coach Neoh",video:null,notes:"From lasso: recover spider + lasso, then meragali sweep. Commit to the angle."},
+ {name:"Lasso Spider Sweep (Far Leg)",category:"Sweep",position:"Guard (Bottom)",confidence:"New",learnedFrom:"Coach Neoh",video:null,notes:"From lasso spider: reach far leg, bite down on grip to pull forward, lift leg for leverage, get under and follow momentum. Commit fully. Don't stop halfway. End in top control."},
+ {name:"Half Guard Lockdown Pass",category:"Pass",position:"Half Guard",confidence:"New",learnedFrom:"Coach Neoh",video:null,notes:"Point trapped foot to sky, free leg wedges opponent's legs, clear lockdown. Control first: tight crossface, grip armpit gi, pull in, shoulder pressure on jaw."},
+ {name:"Single Leg Takedown (Collar Drag Entry)",category:"Takedown",position:"Standing",confidence:"New",learnedFrom:"Coach Neoh",video:null,notes:"Collar grip, drag, attack far leg. Control first, don't force finish. Prefer trip finishes over lifting."},
+ {name:"4/11 Guard (Leg Entanglement)",category:"Transition",position:"Mount",confidence:"Developing",learnedFrom:"Coach Neoh",video:null,notes:"From top mount vs elbow escape: backstep into leg entanglement. Attacks: calf slicer, heel hook, toe hold."},
+ {name:"Side Control to North-South to Armbar",category:"Transition",position:"Side Control",confidence:"Confident",learnedFrom:"Class",video:null,notes:"Core chain: side control, north-south transition, armbar."},
+ {name:"4-Finger Far Side Lapel Choke",category:"Submission",position:"Side Control",confidence:"Confident",learnedFrom:"Class",video:null,notes:"Go-to from side control alongside americana."},
+ {name:"Take the Back Triple Threat",category:"Escape",position:"Back",confidence:"Developing",learnedFrom:"Coach Neoh",video:null,notes:"Head low, close, angled. Sense hamstring with strong foot. Options: push head away, move to strong side, or crab walk bridge north/horizontal."},
+ {name:"Triangle Setup Escape",category:"Escape",position:"Guard (Top)",confidence:"Developing",learnedFrom:"Coach Neoh",video:null,notes:"Don't let them grab wrists. Posture up (stack fake if needed). Grab outside leg, yank. Slap chest with inside hand, pull out. Double underhook pass."},
+ {name:"Side Mount Arm Crusher",category:"Submission",position:"Side Control",confidence:"Developing",learnedFrom:"Coach Neoh",video:null,notes:"From cross face: pin arm to head with gable grip, posture up, thumb up, break at elbow."},
+ {name:"North-South Choke",category:"Submission",position:"North-South",confidence:"New",learnedFrom:"Coach Neoh",video:null,notes:"Flow from side control when their head is lifted. Lat into carotid, drag north. Knows basic mechanics, not hitting it often yet."},
+ {name:"Single Leg vs Frame/Stiff Arm",category:"Takedown",position:"Standing",confidence:"New",learnedFrom:"Coach Neoh",video:null,notes:"When opponent frames: move to side profile, level change to break frame, continue attacking the leg. Don't stop. Finish with trips."},
+ {name:"Cross Collar Choke (Attacking Hub)",category:"Submission",position:"Guard (Bottom)",confidence:"New",learnedFrom:"Coach Neoh",video:null,notes:"Use as a primary threat to create reactions, not just a finish. Deep grip behind the neck, never settle for shallow. Finish: pull elbow to your lat, drive forearm into the collarbone, compress rather than pull back. The threat opens back takes, sweeps, arm attacks, posture breaks."},
+ {name:"Closed Guard Back Take (Centre-Line Arm)",category:"Transition",position:"Guard (Bottom)",confidence:"New",learnedFrom:"Coach Neoh",video:null,notes:"Whenever their arm crosses the centre line, take the back immediately. Follow the movement, don't force it. If it becomes a scramble, return to the closed guard sweep system and prioritise getting on top over low-percentage subs."},
+ {name:"Half Guard Pass (Underhook + Cranial Shift)",category:"Pass",position:"Half Guard",confidence:"New",learnedFrom:"Coach Neoh",video:null,notes:"Control the upper body before the legs: head under their chin, strong underhook, grip gi at armpit/collar, cranial shift pressure. Stop them turning to their side, raising a shoulder, or framing. Then pass: knee cut, quarter mount, or high knee cut. Keep pressure, no unnecessary space."},
+ {name:"Weave Pass",category:"Pass",position:"Half Guard",confidence:"New",learnedFrom:"Coach Neoh",video:null,notes:"When the underhook is denied: switch to weave passing. Control the upper body first, establish cranial shift pressure, flatten them before clearing the legs. Same principle: head and shoulders before the guard."},
+ {name:"Seated Guard Reaction System (NoGi)",category:"Control",position:"Guard (Bottom)",confidence:"New",learnedFrom:"Coach Neoh",video:null,notes:"Shoulders stay in front of hips, always. Read the reaction: upright = shin-to-shin entry or waiter sweep; knee drops = ankle pick or wrestle-up; steps forward = wrestle-up to single leg; both knees down = butterfly sweep. Recognise fast and flow to the right answer."}
+];
+
+const SEED_LOGS = [
+ {kind:"train",type:"Private",date:"2026-05-01",gym:"Carpe Diem",title:"Lasso V2, Single Leg vs Frame, Half Guard Passing",focusAreas:["Guard","Takedowns","Passing"],techniques:"Meragali lasso sweep; lasso sweep vs kneeling opponent; single leg entry vs stiff arm/frame; half guard lockdown pass; crossface control from half guard top",takeaway:"Lasso: recover spider + lasso then sweep immediately. Single leg: break frame (side profile + level change) and continue, don't stop. Half guard top: control first (crossface, armpit grip, shoulder pressure), then pass.",notes:"Lasso V2: if opponent passes to lasso side, recover spider + lasso, then meragali sweep. If opponent kneels and hunkers down: lasso leg under armpit, turn perpendicular, base other leg, sweep. Single leg vs frame: side profile, level change to break frame, keep attacking the leg, finish with trips. Lockdown pass: trapped foot to sky, wedge with free leg, clear; crossface + armpit grip + shoulder pressure first.",homework:"1) Lasso: recover spider + lasso, sweep immediately. 2) Single leg: break frame, continue entry. 3) Half guard top: control first, then pass."},
+ {kind:"train",type:"Private",date:"2026-04-23",gym:"Carpe Diem",title:"Takedown + Lasso Spider Guard + Sparring Strategy",focusAreas:["Takedowns","Guard","Sweeps"],techniques:"Single leg (collar drag entry, trip finish); guard pull to spider to lasso spider; lasso spider sweep (far leg)",takeaway:"Comp strategy: open with takedowns; if nothing lands in ~1 min, pull guard. Points first, submit only from dominance. Commit fully to sweeps and end on top.",notes:"Single leg: collar grip, drag, attack far leg. Control, off-balance, finish with trips not lifts. If takedown fails: straight to guard pull, spider first, then lasso spider. Far leg sweep: reach far leg, bite down on grip, lift leg for leverage, get under and follow momentum.",homework:"1) Complete single leg finishes (trips). 2) Failed takedown means immediate guard pull to spider to lasso. 3) From lasso reach far leg, leverage sweep, finish on top."},
+ {kind:"train",type:"Private",date:"2026-02-05",gym:"Carpe Diem",title:"Assessment: Guard Fundamentals (Gi & NoGi)",focusAreas:["Guard","Passing"],techniques:"Spider guard (far distance); collar & sleeve; lasso; seated guard (nogi); spider retention self-frame; passing control stages",takeaway:"Always keep feet attached vs a standing opponent. If passed, recover guard before anything else. Spider retention: when they clear the knee line, self-frame outside their knee first.",notes:"Gi far-distance guards: spider, collar & sleeve, lasso. Spider keys: feet always on partner, long leg + short leg staggered tension, toes curled on grips. NoGi seated guard: mirror opponent's stance, look for foot sweeps, read movement before committing; grips: arm drag, burrito, standard; hook as they step. Passing control stages: feet, knee, hip, inside chest, head position.",homework:"Gi: maintain far-distance open guard (spider focus); frame outside the knee when they try to pin/clear. NoGi: seated guard stance mirroring, hunt foot sweeps, read movement."},
+ {kind:"train",type:"Private",date:"2024-09-30",gym:"Carpe Diem",title:"Side Mount Submissions & 4/11 Guard",focusAreas:["Submissions","Guard"],techniques:"4/11 guard (leg entanglement off mount escape); side mount arm crusher; north-south choke",takeaway:"4/11 entry: as they elbow escape mount, backstep with the free leg and take their legs with you. Arm crusher: gable grip pin, posture, thumb up. NS choke: lat into carotid, drag north.",notes:"4/11: from top mount when they elbow escape, free the knee, post arms, backstep, grab their legs as you land facing them; attacks: calf slicer, heel hook, toe hold. Arm crusher: from crossface, pin arm to head with gable grip, posture up, thumb up, break at elbow. NS choke: when head lifts in side control, wrap neck so lat presses carotid, get low, move north.",homework:""},
+ {kind:"train",type:"Private",date:"2024-09-16",gym:"Carpe Diem",title:"Z-Guard & Open Guard Passing",focusAreas:["Guard","Passing"],techniques:"Z-guard; open guard passing",takeaway:"Notes incomplete. Revisit both topics with Neoh.",notes:"Z-guard and open guard passing covered, but notes incomplete.",homework:""},
+ {kind:"train",type:"Private",date:"2024-08-26",gym:"Carpe Diem",title:"Sweeps from Guard",focusAreas:["Sweeps","Guard"],techniques:"Flower sweep; Z-guard sweep; sit-up sweep; pendulum sweep (armlock variation)",takeaway:"Closed guard sweep chain: flower, sit-up, pendulum. Secure the wrist to kill the post before sweeping.",notes:"Flower: shield knee, wrist across body, kick opposite leg. Sit-up: kimura fake, feet to mat, hip bump toward kimura arm, end mount. Pendulum: hands on chest, swim under leg, swing legs high, kick near-side leg to sweep.",homework:""},
+ {kind:"train",type:"Private",date:"2024-08-12",gym:"Carpe Diem",title:"Bottom Half Guard Sweeps",focusAreas:["Sweeps","Half Guard"],techniques:"Butterfly sweep from half guard",takeaway:"Underhook wins the sweep. Hip out to re-insert the butterfly hook, then lift to levitate and drive to side mount.",notes:"Win underhook, frame other arm, hip out keeping leg trapped, re-insert butterfly hook, trap framed arm, lift underhook to drive them north, post other foot, lift hook to levitate, push off ground driving shoulder, land side mount. Don't let your leg get trapped.",homework:""},
+ {kind:"train",type:"Private",date:"2024-07-29",gym:"Carpe Diem",title:"Triangle Escape, Turtle, Darce Escape, Triple Threat",focusAreas:["Escapes","Turtle","Back Control"],techniques:"Triangle setup escape; turtle transitions; darce escape; take-the-back triple threat",takeaway:"Turtle is for transitions only. Posture kills the triangle. Back defense: head low, close, angled.",notes:"Triangle escape: protect wrists, posture (stack fake if held), yank outside leg, slap chest and pull arm out, double underhook pass; beware armlock if legs uncross. Darce escape: arm north, get on back. Triple threat back defense: head low close angled, sense hamstring with strong foot; push head away / move to strong side / crab walk bridge.",homework:""},
+ {kind:"train",type:"Private",date:"2026-06-11",gym:"Carpe Diem",title:"PT 5: Sweep System, Closed Guard, Cross Collar Hub, Half Guard Passing",focusAreas:["Guard","Sweeps","Passing","Submissions"],
+  techniques:"Lasso/spider sweep system continuation; closed guard back take off centre-line arm; cross collar choke as attacking hub; half guard passing (underhook + cranial shift); weave pass; nogi seated guard reaction system (shin-to-shin, waiter sweep, ankle pick, wrestle-up, butterfly sweep)",
+  takeaway:"Success is recognising reactions and making the correct decision, not finishing the technique. Gi: punish any arm crossing the centre line with a back take; use a deep cross collar grip as the hub that opens everything. Half guard top: control head and shoulders before touching the legs. NoGi: shoulders in front of hips in seated guard, then read the reaction.",
+  notes:"GI\n1. Sweep system: continue takedown-to-guard-pull and lasso/spider sweeps. Recognise reactions rather than forcing sweeps. If a sweep isn't there: maintain control, keep them reacting, move to the next attacking layer.\n2. Closed guard: when their arm crosses the centre line, take the back immediately and follow the movement. If it becomes a scramble, return to the closed guard sweep system. Get on top, don't chase low-percentage subs.\n3. Cross collar choke hub: deep grip behind the neck (never shallow). Finish: pull elbow to lat, drive forearm into collarbone, compress rather than pull back. Use the threat to open back takes, sweeps, arm attacks, posture breaks.\n4. Half guard passing: control upper body first. Head under their chin, strong underhook, grip gi at armpit/collar, cranial shift pressure. Stop them turning to their side, raising a shoulder, or framing. Then knee cut, quarter mount, or high knee cut. No unnecessary space.\n5. Weave pass: if the underhook is denied, weave. Upper body first, cranial shift, flatten them before clearing legs.\n\nNO-GI seated guard: shoulders stay in front of hips. Reactions: upright = shin-to-shin entry or waiter sweep; knee drops = ankle pick or wrestle-up; steps forward = wrestle-up to single leg; both knees down = butterfly sweep. Recognise fast, flow to the right answer.",
+  homework:"GI: hunt cross collar choke entries from closed guard, deep grip behind the neck before attacking. Take the back whenever the arm crosses the centre line; if it fails, transition straight to sweeps. 3-5 deliberate sweep attempts every round.\nHALF GUARD: control head and shoulders before passing (cranial shift + underhook). Don't rush leg clearing.\nNOGI: read reactions from seated guard, shoulders in front of hips. At least one wrestle-up, shin-to-shin, or butterfly sweep attempt each round. Decision speed over completion."}
+];
+
+const SEED_SNC_LOGS = [
+ {kind:"snc",date:"2026-05-06",workout:"Walking",type:"Cardio",intensity:"Low",duration:50,details:"50 min, 15% incline at 5.0 speed"},
+ {kind:"snc",date:"2026-04-29",workout:"Walking",type:"Cardio",intensity:"Low",duration:35,details:"15% incline, 5.0 speed"}
+];
+
+const SEED_GOALS = [
+ {goal:"Develop confident guard game (gi: lasso spider, nogi: seated guard)",category:"Guard",priority:"P1",status:"In Progress",targetDate:"2026-06-28",notes:"Gi: spider to lasso, then meragali sweep or far-leg sweep. NoGi: seated guard, arm drag to back or butterfly sweep. Have the basics, need reps under pressure."},
+ {goal:"Develop confident single leg takedown (gi + nogi)",category:"Takedown",priority:"P1",status:"In Progress",targetDate:"2026-06-28",notes:"Single leg: collar drag entry (gi), arm drag entry (nogi). Trip finish. Handle stiff arm/frame with side profile + level change. 3 weeks of privates to refine before internal comp Jul 5."},
+ {goal:"Refine comp game plan for both gi and nogi",category:"Game Plan",priority:"P1",status:"In Progress",targetDate:"2026-07-04",notes:"Takedown first; if nothing by ~1 min, pull guard and run the guard system to a sweep, then top control. Points first, submit only from dominance. Test at internal comp Jul 5 before Grappling Industries Jul 26."},
+ {goal:"Make weight comfortably (76 kg)",category:"Weight",priority:"P3",status:"Confident",targetDate:"2026-07-26",notes:"Masters 30+ / 170 lbs (77.1 kg). Currently ~75 kg, comfortably under. No cut needed, maintain and eat for performance."},
+ {goal:"Sustain hard effort for 5-min rounds",category:"Cardio",priority:"P2",status:"In Progress",targetDate:"2026-06-28",notes:"Baseline: 4-5 rounds x 5 min with 30s rest, modulating pace. Goal: sustain comp pace for full rounds. Grappling Industries rounds are 5 min."}
+];
+
+/* Current milestones before next PT (from Jun 11 private). Success = recognising
+   reactions and making the correct decision, not necessarily finishing. */
+const SEED_MILESTONES = [
+ "Recognise and react to the centre-line arm in closed guard",
+ "Use cross collar choke as a setup, not only a submission",
+ "Establish upper-body control before passing half guard",
+ "Identify the correct seated guard reaction based on opponent posture",
+ "Increase sweep and wrestle-up attempts during live sparring"
+];
+
+const SEED_QUESTIONS = [
+ "Best nogi takedown entry: arm drag to single leg, or something else?",
+ "Seated guard: what's the primary attack sequence?",
+ "Is butterfly guard worth investing in as a secondary nogi guard?",
+ "Darce / north-south choke: dedicate a session to these for nogi subs?"
+];
+
+const REMINDERS = [
+ "Points first, submissions second",
+ "Submit only from dominant positions: side control, mount, back",
+ "Don't force takedowns past ~1 min. Pull guard.",
+ "Don't hang in between: commit to takedown OR guard pull",
+ "Commit to sweeps fully. Follow through to top control.",
+ "Control first, then attack (especially top half guard)",
+ "Recover guard before anything else if passed"
+];
+
+const BRIEFS = {
+ 1: {tag:"NoGi class, 12pm", warm:"Hip escapes, single leg entries, sprawls", work:[
+    "Single leg takedown (arm drag or snap down entry, trip finish)",
+    "If stiff-armed: side profile, level change, keep attacking the leg",
+    "Seated guard reps if you end up on bottom",
+    "Arm drag from seated guard to back take"
+  ], spar:[
+    "Open with takedown attempts for the first minute",
+    "No success by ~1 min: pull to seated guard",
+    "From seated: arm drag to back, or butterfly sweep",
+    "If you get top: pass, side control, submit from dominance",
+    "Points first. Don't hunt subs from bad positions."
+  ]},
+ 2: {tag:"Gi Fundamentals, 8pm", warm:"Spider guard grips, lasso entries, collar drags", work:[
+    "Spider guard to lasso spider transitions",
+    "Lasso spider sweep (far leg): commit fully, don't stop halfway",
+    "Meragali lasso sweep",
+    "Lasso sweep vs kneeling opponent (leg under armpit, turn perpendicular)",
+    "Spider retention: when they clear the knee line, self-frame outside their knee first"
+  ], spar:[
+    "Open with collar drag to single leg (trip finish)",
+    "No takedown by ~1 min: pull guard, spider, lasso",
+    "Hunt sweeps, not subs. Get to top.",
+    "From top: pass, side control, then americana, lapel choke, or arm crusher"
+  ]},
+ 3: {tag:"Rest day", warm:"", work:["S&C Session A (strength maintenance + grip) is best on Wednesdays"], spar:[]},
+ 4: {tag:"NoGi class, 12pm (+ private w/ Neoh 8pm every 2 weeks)", warm:"Same as Monday", work:[
+    "Same plan as Monday. Push harder on whatever felt weak.",
+    "If Monday takedowns felt off: drill entries more",
+    "If Monday guard felt weak: spend more time on bottom deliberately",
+    "Push cardio: comp pace for full rounds"
+  ], spar:[
+    "Before a private: review latest homework, note what's failing in sparring, bring specific questions",
+    "Standing priorities: single leg entry refinement, nogi entry alternatives",
+    "Guard priorities: lasso sweep consistency, nogi guard development",
+    "Top priorities: half guard passing (lockdown pass, crossface control)"
+  ]},
+ 5: {tag:"Open Mat, 12pm. Comp simulation day.", warm:"Treat it like a comp warm-up", work:[
+    "Alternate gi and nogi rounds, or split the session in halves",
+    "First half: gi rounds (full gi game plan)",
+    "Second half: nogi rounds (full nogi game plan)"
+  ], spar:[
+    "Go hard. This is where you test what you learned this week.",
+    "First 30 seconds: execute your opening (takedown attempt)",
+    "Practice the decision point at ~1 min",
+    "Score first. Don't be reactive."
+  ]},
+ 6: {tag:"Optional: Fundamentals (gi) 12pm", warm:"", work:["S&C Session B (power + conditioning circuit) fits Sat or Sun"], spar:[]},
+ 0: {tag:"Rest day", warm:"", work:["Competition Class 11am is invite-only","S&C Session B fits Sat or Sun if not done yet"], spar:[]}
+};
+const HERO_HEADLINES = {
+ 0: ['Recover ','smart.'],
+ 1: ['Time to ','roll.'],
+ 2: ['Grip and ','sweep.'],
+ 3: ['Build the ','engine.'],
+ 4: ['Time to ','roll.'],
+ 5: ['Comp ','simulation.'],
+ 6: ['Bonus ','round?']
+};
+
+const SCHEDULE_CURRENT = [
+ ["Mon","12pm","NoGi","No-gi class"],
+ ["Tue","8pm","Fundamentals","Gi class"],
+ ["Thu","12pm","NoGi","No-gi class"],
+ ["Thu","8pm (every 2 wks)","Private w/ Neoh","Targeted comp prep"],
+ ["Fri","12pm","Open Mat","Sparring, gi & nogi"]
+];
+const SCHEDULE_FULL = [
+ ["Mon","NoGi","Fundamentals (gi)","Beginner (gi)"],
+ ["Tue","Advanced (gi)","Fundamentals (gi)","Fundamentals (gi)"],
+ ["Wed","Fundamentals (gi)","Advanced (gi)","Beginner (gi)"],
+ ["Thu","NoGi","Fundamentals (gi)","Fundamentals (gi)"],
+ ["Fri","Gi & NoGi Sparring","-","-"],
+ ["Sat","Fundamentals (gi) 12pm","-","-"],
+ ["Sun","Comp Class 11am (invite)","-","-"]
+];
+
+const SNC_A = [
+ ["Deadlift","3 x 5","80-90 kg","2 min","Posterior chain, grip under load"],
+ ["Pull-ups","3 x max (5-8)","Bodyweight","90 sec","Pulling strength for grips and guard"],
+ ["Pallof Press","3 x 10/side","25-30 kg","60 sec","Anti-rotation core for guard retention"],
+ ["Farmer's Carry","3 x 30 sec","Heaviest DBs","60 sec","Grip endurance"],
+ ["Goblet Squat","3 x 10","20-24 kg","60 sec","Leg endurance, hip mobility"]
+];
+const SNC_B = [
+ ["Barbell Hip Bridge","3 x 8","60 sec","Bridging power for escapes"],
+ ["Med Ball Slam","3 x 10","60 sec","Explosive hip extension"],
+ ["Cable Wood Choppers","3 x 10/side","60 sec","Rotational power"],
+ ["Row / Ski Erg","3 x 90 sec hard","60 sec","Cardio at comp pace"],
+ ["Towel Pull-ups / Hang","3 x max hold","60 sec","Gi grip endurance"]
+];
+const SNC_BASELINE = [
+ ["Bench Press","60-70 kg","84 kg"],
+ ["Squat","75-85 kg","125 kg"],
+ ["Deadlift","80-90 kg","130 kg"],
+ ["OHP","35 kg","35 kg"]
+];
+const SNC_RULES = [
+ "Never lift before BJJ. Same day: BJJ first, lift 4+ hours later (or next day).",
+ "Stop if anything hurts. This close to comp, an injury is the worst outcome.",
+ "Grip work is king. Every session should tax your grips.",
+ "Don't chase PRs. Use 70-80% of working weights. Endurance and power, not maxes.",
+ "Weigh yourself after every session to learn your water-loss patterns."
+];
+/* 5-week periodization re-anchored to Grappling Industries (Jul 26).
+   Original plan was written for the canceled May 23 comp; structure kept, dates shifted. */
+const SNC_WEEKS = [
+ {n:1, start:"2026-06-22", focus:"Full sessions A + B", vol:"100%", note:"Establish the routine"},
+ {n:2, start:"2026-06-29", focus:"Full sessions A + B", vol:"100%", note:"Push grip work, +1 set farmer's carry. Internal comp Sat Jul 5: keep Fri light."},
+ {n:3, start:"2026-07-06", focus:"Full sessions A + B", vol:"100%", note:"Peak conditioning week. Push circuit pace."},
+ {n:4, start:"2026-07-13", focus:"Session A only (maintenance)", vol:"60%", note:"Begin taper. Reduce volume, keep intensity."},
+ {n:5, start:"2026-07-20", focus:"Light mobility only (Mon/Tue)", vol:"20%", note:"Comp week. No lifting after Tuesday. Foam roll, stretch, rest."}
+];
+
+const GAMEPLAN_GI = [
+ {t:"Opening (0:00 to 1:00)", b:["Attempt takedown immediately.","Single leg takedown (collar drag entry)","Collar grip, drag, attack far leg","Finish with trip, not lift","Key: control, off-balance, finish","If it's there, take it. If not, don't force it."]},
+ {t:"Decision point (~1:00)", b:["Got the takedown? You're on top: pass guard, side control (your strength), work from there.","No takedown? Don't hang in between. Pull guard immediately."]},
+ {t:"Guard sequence (if you pulled)", b:["1. Establish spider guard: both sleeves, feet on biceps","2. Transition to lasso spider. This is home base.","3. Primary sweep: lasso spider sweep (far leg). Reach the far leg, bite down on the grip, lift leg for leverage, get under and follow momentum. Commit fully. End in top control.","Do NOT hunt submissions from guard. Sweep first."]},
+ {t:"From top", b:["Pass, side control, score, then submit","North-south to armbar","Full mount: work from here if you get it","Side control subs: americana, 4-finger lapel choke, arm crusher"]},
+ {t:"Rules of engagement", b:["Points first, submissions second","Submit only from dominance: full mount, back","Don't force takedowns: 1 minute, then pull guard","Don't hang in between","Don't stop halfway on sweeps"]}
+];
+const GAMEPLAN_GI_FLOW = "Single Leg (collar drag)\n  -> Success -> Pass -> Side Control -> Submit\n  -> Fail (~1 min) -> Pull Guard\n      -> Spider -> Lasso Spider\n          -> Sweep (far leg) -> Top -> Pass -> Side Control -> Submit";
+
+const GAMEPLAN_NOGI = [
+ {t:"Opening (0:00 to 1:00)", b:["Attempt takedown immediately. No collar in nogi, so:","Arm drag to single leg (most transferable from your gi game)","Snap down, front headlock, single leg","Underhook to single leg","Finish with trips, not lifts","If they frame / stiff arm: side profile, level change to break the frame, keep attacking the leg"]},
+ {t:"Decision point (~1:00)", b:["Got it? Pass, side control, work from there.","No? Pull guard immediately. Don't hang in between."]},
+ {t:"Seated guard (your nogi base)", b:["Mirror opponent's stance: left vs left, right vs right","Look for simple foot sweeps","Read their movement before committing","3 grips: arm drag, burrito grip, standard","Arm drag to take the back (highest percentage)","Hook as they step forward or back: single leg or sweep","Backup: butterfly sweep (underhook, frame, hip out, re-hook, lift to levitate)"]},
+ {t:"From top", b:["Pass, side control, score, then submit","Side control: americana, arm crusher","North-south: NS choke (developing), armbar","Darce (developing): look for it in transitions","No lapel chokes in nogi: americana and armbar are highest percentage"]},
+ {t:"Rules of engagement", b:["Points first, submissions second","Submit only from dominance","Don't force takedowns past ~1 min","Commit fully: takedown or guard pull, no in-between","From seated guard: arm drag to back, or sweep to top"]}
+];
+const GAMEPLAN_NOGI_FLOW = "Takedown (arm drag / snap down -> single leg, trip finish)\n  -> Success -> Pass -> Side Control -> Submit\n  -> Fail (~1 min) -> Pull Guard\n      -> Seated Guard\n          -> Arm drag -> back take\n          -> Or butterfly sweep -> Top -> Pass -> Side Control -> Submit";
+
+const NUTRITION = {
+ status:["Current weight: ~75 kg (165 lbs)","Competition limit: Masters 30+ / 170 lbs (77.1 kg)","Buffer: ~2 kg under the limit","No cut needed. Eat for performance."],
+ targets:[["Calories","~2,000-2,200 kcal","Maintenance or slight surplus for a training athlete"],["Protein","130-150 g","1.8-2 g/kg for recovery"],["Carbs","200-250 g","Fuel for training, time around sessions"],["Fat","55-70 g","Don't restrict"],["Water","3+ liters/day","Stay hydrated"]],
+ trainDays:["Pre-training (1.5-2 hrs before): light carbs + moderate protein, ~400-500 kcal. Chicken rice, ban mian, oatmeal + protein scoop.","Post-training (within 1 hr): protein + carbs, ~500-600 kcal. Shake + banana, chicken + rice, fish soup noodles.","Dinner: balanced. Grilled fish/chicken with rice and greens, yong tau foo, thunder tea rice."],
+ restDays:"Eat normally. 3 meals, protein at every meal. No need to restrict.",
+ supps:["Creatine: 5 g daily","Whey: 1 scoop post-training (~25 g). Rest days: second scoop if meals are light on protein.","Magnesium: 200-400 mg before bed"],
+ weighIn:"At ~75 kg you have a 2 kg buffer under 77.1 kg. Weigh yourself the week before Grappling Industries (Jul 26) to confirm. No manipulation needed."
+};
+
+const POSITIONS = ["Guard (Top)","Guard (Bottom)","Side Control","Mount","Back","North-South","Half Guard","Turtle","Standing"];
+const CATEGORIES = ["Submission","Sweep","Pass","Takedown","Escape","Transition","Control"];
+
+/* ============================================================
+   STORE
+   ============================================================ */
+const KEY = "bjjhub_v1";
+let S;
+function freshStore() {
+  return {
+    logs: SEED_LOGS.map((l,i)=>({id:"seed-l"+i, ...l})).concat(SEED_SNC_LOGS.map((l,i)=>({id:"seed-s"+i, ...l}))),
+    weights: [],
+    techniques: SEED_TECHNIQUES.map((t,i)=>({id:"seed-t"+i, queued:false, ...t})),
+    goals: SEED_GOALS.map((g,i)=>({id:"seed-g"+i, ...g})),
+    milestones: SEED_MILESTONES.map((m,i)=>({id:"seed-m"+i, text:m, done:false})),
+    questions: SEED_QUESTIONS.map((q,i)=>({id:"seed-q"+i, text:q, done:false})),
+    profile: { ...PROFILE_DEFAULTS }
+  };
+}
+const SEED_VERSION = 3;
+function load() {
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e) { S = null; }
+  if (!S || !S.techniques) { S = freshStore(); S.seedVersion = SEED_VERSION; save(); return; }
+  if (!S.profile) S.profile = { ...PROFILE_DEFAULTS };
+  if ((S.seedVersion || 1) < 2) {
+    // v2: PT 5 private (Jun 11), 5 new techniques, new milestone set
+    const pt5 = SEED_LOGS[SEED_LOGS.length - 1];
+    if (!S.logs.some(l => l.kind === "train" && l.date === pt5.date && l.title === pt5.title)) {
+      S.logs.push({ id: "seed2-l0", ...pt5 });
+    }
+    SEED_TECHNIQUES.slice(-5).forEach((t, i) => {
+      if (!S.techniques.some(x => x.name === t.name)) S.techniques.push({ id: "seed2-t" + i, queued: false, ...t });
+    });
+    S.milestones = SEED_MILESTONES.map((m, i) => ({ id: "seed2-m" + i, text: m, done: false }));
+    S.seedVersion = 2;
+    save();
+  }
+  if ((S.seedVersion || 1) < 3) {
+    // v3: profile fields (already filled in via fallback above)
+    if (!S.profile) S.profile = { ...PROFILE_DEFAULTS };
+    S.seedVersion = 3;
+    save();
+  }
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const esc = s => (s==null?"":String(s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const fmtDate = d => { const x = new Date(d+"T00:00:00"); return x.toLocaleDateString("en-SG",{day:"numeric",month:"short",year: x.getFullYear()!==new Date().getFullYear()? "numeric":undefined}); };
+const todayISO = () => { const d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const daysUntil = d => Math.ceil((new Date(d+"T00:00:00") - new Date(new Date().toDateString())) / 86400000);
+const confDot = c => c==="Confident"?"g":(c==="Developing"?"y":"r");
+const confEmoji = c => c==="Confident"?"🟢":(c==="Developing"?"🟡":"🔴");
+
+/* ============================================================
+   THEMES — light (editorial bone) ↔ dark (deep petrol)
+   ============================================================ */
+const THEME_KEY = "bjjhub_theme_light";   // variant-scoped so it never fights the Black build
+function applyTheme(t) {
+  document.body.dataset.theme = t;
+  localStorage.setItem(THEME_KEY, t);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  meta.content = t === "dark" ? "#16151a" : "#f3f1ea";
+  const btn = document.getElementById("themeBtn");
+  if (btn) btn.innerHTML = icon(t === "dark" ? "sun" : "moon");
+}
+document.getElementById("themeBtn").onclick = () => {
+  const next = document.body.dataset.theme === "dark" ? "light" : "dark";
+  applyTheme(next);
+};
+applyTheme(localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light");  // Stoic Light defaults light
+
+/* Render tab bar icons + any "data-icon" placeholders in card headers */
+document.querySelectorAll("nav.tabs button[data-view]").forEach(b => {
+  const ic = b.querySelector(".ic");
+  if (ic) ic.innerHTML = icon(TAB_ICONS[b.dataset.view] || "target");
+});
+function renderInlineIcons(root) {
+  (root || document).querySelectorAll("[data-icon]:not([data-icon-done])").forEach(el => {
+    const name = CARD_ICONS[el.dataset.icon] || el.dataset.icon;
+    el.insertAdjacentHTML("afterbegin", icon(name, { size: 15 }) + " ");
+    el.setAttribute("data-icon-done", "1");
+  });
+}
+renderInlineIcons();
+
+/* ============================================================
+   TODAY VIEW
+   Contextual primary card answers "what do I do right now?":
+   - Training day before class: show the brief
+   - Training day after class & not logged yet: prompt to log
+   - Rest day: recovery prompt
+   ============================================================ */
+function renderToday() {
+  const v = document.getElementById("view-today");
+  const now = new Date();
+  const dow = now.getDay();
+  const hour = now.getHours();
+  const brief = BRIEFS[dow];
+  const trainLogs = S.logs.filter(l=>l.kind==="train").sort((a,b)=>b.date.localeCompare(a.date));
+  const latestHW = trainLogs.find(l=>l.homework && l.homework.trim());
+  const lastSession = trainLogs[0];
+  const loggedToday = trainLogs.some(l => l.date === todayISO());
+  const queue = S.techniques.filter(t=>t.queued);
+  const focus = S.techniques.filter(t=>!t.queued && t.confidence!=="Confident").slice(0,5);
+
+  const monday = new Date(now); monday.setDate(now.getDate() - ((dow+6)%7)); monday.setHours(0,0,0,0);
+  const weekCount = trainLogs.filter(l=> new Date(l.date+"T00:00:00") >= monday).length;
+
+  // Training "streak": consecutive days going back with at least one training session
+  let streak = 0;
+  for (let i=0; i<60; i++) {
+    const d = new Date(now); d.setDate(now.getDate()-i);
+    const iso = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    if (trainLogs.some(l => l.date === iso)) streak++;
+    else if (i > 0) break;
+  }
+
+  const upcoming = COMPS.map(c=>({...c, d:daysUntil(c.date)})).filter(c=>c.d>=0).sort((a,b)=>a.d-b.d);
+  const nextComp = upcoming[0] || {...COMPS[COMPS.length-1], d:daysUntil(COMPS[COMPS.length-1].date)};
+
+  // Weight buffer
+  const lastW = S.weights.length ? S.weights[S.weights.length-1] : null;
+  const curKg = lastW ? lastW.kg : PROFILE.weightKg;
+  const buffer = (PROFILE.weightLimitKg - curKg).toFixed(1);
+
+  // Decide the contextual primary card
+  let actionKicker, actionH, actionBody, actionButtons;
+  const isTrainingDay = [1,2,4,5].includes(dow);
+  if (isTrainingDay && !loggedToday && hour < 19) {
+    actionKicker = "Up next today";
+    actionH = `<em>${esc(brief.tag.split(",")[0])}</em>`;
+    actionBody = brief.warm ? `<p>${esc(brief.warm)}</p>` : "";
+    actionButtons = `<button class="ghost light" data-jump="brief">View brief ${icon("arrowRight",{size:14})}</button>
+      <button class="ghost light" data-jump="queue">Practice queue</button>`;
+  } else if (isTrainingDay && !loggedToday && hour >= 19) {
+    actionKicker = "Just trained?";
+    actionH = `<em>Log it</em> while it's fresh.`;
+    actionBody = `<p>One takeaway, the techniques you drilled, anything tight in sparring. Two minutes.</p>`;
+    actionButtons = `<button class="ghost light" data-jump="log">Log session ${icon("arrowRight",{size:14})}</button>`;
+  } else if (loggedToday) {
+    actionKicker = "Logged today";
+    actionH = `Nice. <em>Recover.</em>`;
+    actionBody = `<p>Hydrate, eat protein, sleep early. Tomorrow's plan is below.</p>`;
+    actionButtons = `<button class="ghost light" data-jump="brief">Tomorrow's brief</button>`;
+  } else {
+    actionKicker = "Rest day";
+    actionH = `<em>Recover</em>, don't sit still.`;
+    actionBody = `<p>Walk, mobility, foam roll. Drill mentally — re-read your last takeaway.</p>`;
+    actionButtons = lastSession ? `<button class="ghost light" data-jump="last">Last session</button>` : "";
+  }
+
+  let h = "";
+  // Day strip
+  h += `<div class="day-strip">
+    <div class="dow">${esc(now.toLocaleDateString("en-US",{weekday:"long"}))}<em>.</em></div>
+    <div class="meta">${esc(now.toLocaleDateString("en-SG",{day:"numeric", month:"long"}))}<br>
+    <span style="color:var(--ember)">${nextComp.d}</span> days to ${esc(nextComp.name.replace("Carpe Diem ",""))}</div>
+  </div>`;
+
+  // Contextual action card
+  h += `<div class="action-card">
+    <div class="ring"></div>
+    <div class="kicker">${esc(actionKicker)}</div>
+    <h2>${actionH}</h2>
+    ${actionBody}
+    <div class="action-row">${actionButtons}</div>
+  </div>`;
+
+  // Quick stats strip — the 4 numbers most useful at a glance
+  h += `<div class="stat-strip">
+    <div class="stat-block ember"><div class="n">${weekCount}<span style="font-size:14px;color:var(--ink-35)">/4</span></div><div class="l">This week</div></div>
+    <div class="stat-block ember"><div class="n">${streak}</div><div class="l">Day streak</div></div>
+    <div class="stat-block ember"><div class="n">${nextComp.d}</div><div class="l">To comp</div></div>
+    <div class="stat-block ember"><div class="n">${buffer >= 0 ? "−" : "+"}${Math.abs(buffer)}</div><div class="l">Kg buffer</div></div>
+  </div>`;
+
+  // Consistency heatmap — last 12 weeks of mat attendance (Mon-top columns)
+  {
+    const WK = 12;
+    const dayCount = {};
+    trainLogs.forEach(l => { dayCount[l.date] = (dayCount[l.date] || 0) + 1; });
+    const today0 = new Date(now); today0.setHours(0, 0, 0, 0);
+    const todayDow = (today0.getDay() + 6) % 7;
+    const start = new Date(today0); start.setDate(today0.getDate() - todayDow - (WK - 1) * 7);
+    let cols = "";
+    for (let wk = 0; wk < WK; wk++) {
+      let cs = "";
+      for (let d = 0; d < 7; d++) {
+        const cell = new Date(start); cell.setDate(start.getDate() + wk * 7 + d);
+        if (cell > today0) { cs += `<div class="heat-cell" style="visibility:hidden"></div>`; continue; }
+        const iso = cell.getFullYear() + "-" + String(cell.getMonth() + 1).padStart(2, "0") + "-" + String(cell.getDate()).padStart(2, "0");
+        const c = dayCount[iso] || 0;
+        const lvl = c >= 3 ? "l3" : c === 2 ? "l2" : c === 1 ? "l1" : "";
+        cs += `<div class="heat-cell ${lvl}"></div>`;
+      }
+      cols += `<div class="heat-col">${cs}</div>`;
+    }
+    h += `<div class="card"><div class="card-h"><span class="left">${icon("flame",{size:14})} Consistency</span><span class="pill">last 12 weeks</span></div>
+      <div class="heat-wrap">${cols}</div>
+      <div class="heat-legend">less <i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i> more</div></div>`;
+  }
+
+  // Today's plan (the brief), as a card
+  h += `<div class="card" id="todayBrief"><div class="card-h"><span class="left">${icon("pin",{size:15})} Today's plan</span></div>
+    <h3 style="margin-top:0">${esc(brief.tag)}</h3>
+    ${brief.warm?`<h3>Warm-up focus</h3><p class="hint">${esc(brief.warm)}</p>`:""}
+    ${brief.work.length?`<h3>Work on</h3><ul class="bullets">${brief.work.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+    ${brief.spar.length?`<h3>${dow===4?"Private prep / sparring":"During sparring"}</h3><ul class="bullets">${brief.spar.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+  </div>`;
+
+  // Latest homework + milestones (if any private has homework noted)
+  if (latestHW) {
+    h += `<div class="card"><div class="card-h"><span class="left">${icon("notebook",{size:15})} Latest homework from Neoh</span><span class="pill ember">${fmtDate(latestHW.date)}</span></div>
+      <p style="white-space:pre-wrap">${esc(latestHW.homework)}</p>
+      <h3>Milestones</h3>
+      ${S.milestones.map(m=>`<div class="check ${m.done?"done":""}" data-ms="${m.id}"><div class="box">${icon("check",{size:12,strokeWidth:2.6})}</div><div class="txt">${esc(m.text)}</div></div>`).join("")}
+    </div>`;
+  }
+
+  // Practice queue
+  h += `<div class="card" id="todayQueue"><div class="card-h"><span class="left">${icon("zap",{size:15})} Practice queue</span></div>`;
+  if (queue.length) {
+    h += queue.map(t=>`<div class="item" data-goto-tech="${t.id}"><div class="t"><span><span class="dot ${confDot(t.confidence)}"></span> ${esc(t.name)}</span>${t.video?`<a class="vlink" href="${esc(t.video)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${icon("play",{size:13})} Watch</a>`:""}</div><div class="m">${esc(t.position)} · ${esc(t.category)}</div></div>`).join("");
+  } else {
+    h += `<p class="hint" style="margin-bottom:6px">Star techniques in the Library to build a drill queue. Suggestions based on lower confidence:</p>` +
+      focus.map(t=>`<div class="item" data-goto-tech="${t.id}"><div class="t"><span><span class="dot ${confDot(t.confidence)}"></span> ${esc(t.name)}</span></div><div class="m">${esc(t.position)} · ${esc(t.category)}</div></div>`).join("");
+  }
+  h += `</div>`;
+
+  // Last sessions (collapsed list)
+  h += `<div class="card" id="todayLast"><div class="card-h"><span class="left">${icon("history",{size:15})} Recent sessions</span></div>`;
+  if (trainLogs.length) {
+    h += trainLogs.slice(0,3).map(l=>`<div class="item" data-exp>
+      <div class="t"><span>${esc(l.title || l.type)}</span><span class="pill ${l.type==="Private"?"ember":l.type==="Open Mat"?"good":"petrol"}">${esc(l.type)}</span></div>
+      <div class="m">${fmtDate(l.date)}${l.takeaway?" · "+esc(l.takeaway.slice(0,80))+(l.takeaway.length>80?"…":""):""}</div>
+      <div class="detail">${l.techniques?`<p><b>Techniques.</b> ${esc(l.techniques)}</p>`:""}${l.takeaway?`<p style="margin-top:6px"><b>Takeaway.</b> ${esc(l.takeaway)}</p>`:""}${l.notes?`<p style="margin-top:6px; white-space:pre-wrap">${esc(l.notes)}</p>`:""}</div>
+    </div>`).join("");
+  } else h += `<p class="empty">No sessions logged yet.</p>`;
+  h += `</div>`;
+
+  // Questions for Neoh (only if a private is within 14 days OR there's at least one open question)
+  const openQ = S.questions.some(q=>!q.done);
+  if (openQ) {
+    h += `<div class="card"><div class="card-h"><span class="left">${icon("notebook",{size:15})} For your next private</span></div>
+      ${S.questions.map(q=>`<div class="check ${q.done?"done":""}" data-q="${q.id}"><div class="box">${icon("check",{size:12,strokeWidth:2.6})}</div><div class="txt">${esc(q.text)}</div></div>`).join("")}
+      <div class="row2" style="margin-top:10px"><input type="text" id="newQ" placeholder="Add a question…" style="margin:0"><button class="ghost" id="addQ">Add</button></div>
+    </div>`;
+  }
+
+  v.innerHTML = h;
+
+  v.querySelectorAll("[data-ms]").forEach(el=>el.onclick=()=>{ const m=S.milestones.find(x=>x.id===el.dataset.ms); m.done=!m.done; save(); renderToday(); });
+  v.querySelectorAll("[data-q]").forEach(el=>el.onclick=()=>{ const q=S.questions.find(x=>x.id===el.dataset.q); q.done=!q.done; save(); renderToday(); });
+  const addQ = document.getElementById("addQ");
+  if (addQ) addQ.onclick=()=>{ const i=document.getElementById("newQ"); if(i.value.trim()){ S.questions.push({id:uid(),text:i.value.trim(),done:false}); save(); renderToday(); } };
+  v.querySelectorAll("[data-exp]").forEach(el=>el.onclick=()=>el.classList.toggle("open"));
+  v.querySelectorAll("[data-goto-tech]").forEach(el=>el.onclick=(e)=>{ if(e.target.closest("a"))return; showView("lib"); openTech(el.dataset.gotoTech); });
+  v.querySelectorAll("[data-jump]").forEach(el=>el.onclick=()=>{
+    const tgt = el.dataset.jump;
+    if (tgt === "log") { showView("log"); return; }
+    if (tgt === "brief") { document.getElementById("todayBrief")?.scrollIntoView({behavior:"smooth", block:"start"}); return; }
+    if (tgt === "queue") { document.getElementById("todayQueue")?.scrollIntoView({behavior:"smooth", block:"start"}); return; }
+    if (tgt === "last") { document.getElementById("todayLast")?.scrollIntoView({behavior:"smooth", block:"start"}); return; }
+  });
+}
+
+/* ============================================================
+   PROFILE VIEW — editable training identity
+   ============================================================ */
+function goLogWeight() {
+  logSeg = "weight";
+  editingId = null;
+  showView("log");
+  const segs = document.getElementById("logSeg");
+  if (segs) segs.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.seg === "weight"));
+}
+
+function renderProfile() {
+  const v = document.getElementById("profileBody");
+  if (!S.profile) S.profile = { ...PROFILE_DEFAULTS };
+  const p = S.profile;
+  const beltColor = PROFILE.belt.toLowerCase().includes("blue") ? "#4d6bfa" :
+                    PROFILE.belt.toLowerCase().includes("purple") ? "#7e3df0" :
+                    PROFILE.belt.toLowerCase().includes("brown") ? "#7a4824" :
+                    PROFILE.belt.toLowerCase().includes("black") ? "#111" : "#888";
+  v.innerHTML = `
+    <div class="day-strip">
+      <div class="dow"><em>Me.</em></div>
+      <div class="meta">${esc(PROFILE.gym)}<br>since ${esc(PROFILE.since)}</div>
+    </div>
+
+    <div class="action-card">
+      <div class="ring"></div>
+      <div class="kicker">Belt</div>
+      <h2 class="serif"><em>${esc(PROFILE.belt.split(" ")[0])}</em> belt</h2>
+      <p>${esc(PROFILE.belt.replace(/^[^(]+/, "Promoted "))}</p>
+      <div class="action-row">
+        <span class="pill" style="color:var(--cream);background:rgba(246,241,226,.1);border-color:rgba(246,241,226,.25)">${esc(PROFILE.weightClass)}</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="left">${icon("user",{size:15})} Vitals</span><button class="ghost" id="profEdit">Edit</button></div>
+      <table>
+        <tr><td style="color:var(--ink-60)">Belt</td><td><b>${esc(PROFILE.belt)}</b></td></tr>
+        <tr><td style="color:var(--ink-60)">Coach</td><td><b>${esc(PROFILE.coach)}</b></td></tr>
+        <tr><td style="color:var(--ink-60)">Frequency</td><td>${esc(PROFILE.frequency)}</td></tr>
+        <tr><td style="color:var(--ink-60)">Weight</td><td><b>${(S.weights.length ? S.weights[S.weights.length-1].kg : PROFILE.weightKg).toFixed(1)} kg</b> · limit ${PROFILE.weightLimitKg} kg <button type="button" onclick="goLogWeight()" style="margin-left:6px;font-size:11px;color:var(--ember);background:none;border:0;padding:0;cursor:pointer;font-weight:600;font-family:inherit">Update</button></td></tr>
+        <tr><td style="color:var(--ink-60)">Height</td><td>${p.height ? esc(p.height) : '<span class="hint">— add in Edit</span>'}</td></tr>
+        <tr><td style="color:var(--ink-60)">Age</td><td>${p.age ? esc(p.age) : '<span class="hint">— add in Edit</span>'}</td></tr>
+        <tr><td style="color:var(--ink-60)">Style</td><td>${p.style ? esc(p.style) : '<span class="hint">— add in Edit (e.g. "guard player, patient, point-first")</span>'}</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="left">${icon("zap",{size:15})} Submission chain (the "A" game)</span></div>
+      <p style="white-space:pre-wrap; line-height:1.6">${esc(p.subChain)}</p>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="left">${icon("target",{size:15})} Default positions</span></div>
+      <table>
+        <tr><td style="color:var(--ink-60)">Favourite guard</td><td>${esc(p.favoriteGuard)}</td></tr>
+        <tr><td style="color:var(--ink-60)">Strongest top</td><td>${esc(p.topPosition)}</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="left">${icon("flame",{size:15})} Training principles</span></div>
+      <ul class="bullets">${REMINDERS.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>
+    </div>
+
+    ${p.injuries ? `<div class="card"><div class="card-h"><span class="left">${icon("scale",{size:15})} Injuries / cautions</span></div><p style="white-space:pre-wrap">${esc(p.injuries)}</p></div>` : ""}
+
+    <div id="profForm" style="display:none" class="card">
+      <div class="card-h"><span class="left">${icon("edit",{size:15})} Edit profile</span><button class="ghost" id="profCancel">Cancel</button></div>
+      <div class="row2">
+        <div><label class="f">Height</label><input type="text" id="pfHeight" value="${esc(p.height)}" placeholder="e.g. 175 cm"></div>
+        <div><label class="f">Age</label><input type="text" id="pfAge" value="${esc(p.age)}" placeholder="e.g. 35"></div>
+      </div>
+      <label class="f">Style descriptors</label>
+      <input type="text" id="pfStyle" value="${esc(p.style)}" placeholder="e.g. guard player, patient, point-first">
+      <label class="f">Game plan — gi</label>
+      <textarea id="pfGi">${esc(p.giGame)}</textarea>
+      <label class="f">Game plan — nogi</label>
+      <textarea id="pfNogi">${esc(p.nogiGame)}</textarea>
+      <label class="f">Submission chain / A-game</label>
+      <textarea id="pfSub">${esc(p.subChain)}</textarea>
+      <div class="row2">
+        <div><label class="f">Favourite guard</label><input type="text" id="pfGuard" value="${esc(p.favoriteGuard)}"></div>
+        <div><label class="f">Strongest top</label><input type="text" id="pfTop" value="${esc(p.topPosition)}"></div>
+      </div>
+      <label class="f">Injuries / cautions</label>
+      <textarea id="pfInj" placeholder="Anything currently bothering you, or to be careful with">${esc(p.injuries)}</textarea>
+      <button class="primary" id="pfSave">Save profile</button>
+    </div>
+  `;
+
+  document.getElementById("profEdit").onclick = () => {
+    const f = document.getElementById("profForm");
+    f.style.display = "block";
+    f.scrollIntoView({behavior:"smooth", block:"start"});
+  };
+  document.getElementById("profCancel").onclick = () => { document.getElementById("profForm").style.display = "none"; };
+  document.getElementById("pfSave").onclick = () => {
+    S.profile = {
+      height: document.getElementById("pfHeight").value.trim(),
+      age: document.getElementById("pfAge").value.trim(),
+      style: document.getElementById("pfStyle").value.trim(),
+      giGame: document.getElementById("pfGi").value.trim(),
+      nogiGame: document.getElementById("pfNogi").value.trim(),
+      subChain: document.getElementById("pfSub").value.trim(),
+      favoriteGuard: document.getElementById("pfGuard").value.trim(),
+      topPosition: document.getElementById("pfTop").value.trim(),
+      injuries: document.getElementById("pfInj").value.trim()
+    };
+    save();
+    renderProfile();
+  };
+}
+
+/* ============================================================
+   LOG VIEW
+   ============================================================ */
+let logSeg = "train";
+let editingId = null;  // id of train/snc log or weight entry being edited; null = create mode
+function startEdit(id) { editingId = id; renderLogForm(); window.scrollTo({top:0, behavior:"smooth"}); }
+function cancelEdit() { editingId = null; renderLogForm(); renderLogHistory(); }
+
+/* ---- Equinox-style month calendar for the Training log ---- */
+let calMonth = null;      // {y, m} displayed month; null = current
+let calSelected = null;   // ISO date filter, or null for all
+function renderLogCalendar() {
+  const el = document.getElementById("logCal");
+  if (!el) return;
+  if (logSeg !== "train") { el.innerHTML = ""; el.style.display = "none"; calSelected = null; return; }
+  el.style.display = "block";
+  const now = new Date();
+  if (!calMonth) calMonth = { y: now.getFullYear(), m: now.getMonth() };
+  const { y, m } = calMonth;
+  const first = new Date(y, m, 1);
+  const monthName = first.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  const startDow = (first.getDay() + 6) % 7;   // Monday-first
+  const isoOf = dd => y + "-" + String(m + 1).padStart(2, "0") + "-" + String(dd).padStart(2, "0");
+  const byDay = {};
+  S.logs.filter(l => l.kind === "train").forEach(l => { (byDay[l.date] = byDay[l.date] || []).push(l); });
+  let matDays = 0, sessions = 0;
+  for (let dd = 1; dd <= daysInMonth; dd++) { const k = isoOf(dd); if (byDay[k]) { matDays++; sessions += byDay[k].length; } }
+  const todayK = todayISO();
+  let cells = "";
+  for (let i = 0; i < startDow; i++) cells += `<div class="cal-cell empty"></div>`;
+  for (let dd = 1; dd <= daysInMonth; dd++) {
+    const k = isoOf(dd);
+    cells += `<div class="cal-cell ${byDay[k] ? "has" : ""} ${k === todayK ? "today" : ""} ${k === calSelected ? "sel" : ""}" data-cal-day="${k}">${dd}</div>`;
+  }
+  el.innerHTML = `<div class="card cal-card">
+    <div class="cal-head">
+      <button class="cal-nav prev" data-cal-prev aria-label="Previous month">${icon("chevronRight", { size: 15 })}</button>
+      <div class="cal-title">${monthName}</div>
+      <button class="cal-nav" data-cal-next aria-label="Next month">${icon("chevronRight", { size: 15 })}</button>
+    </div>
+    <div class="cal-metric"><span class="cal-num">${matDays}</span><span class="cal-unit">mat ${matDays === 1 ? "day" : "days"}<br><span class="cal-sub">${sessions} session${sessions === 1 ? "" : "s"}</span></span></div>
+    <div class="cal-grid cal-dow">${["M", "T", "W", "T", "F", "S", "S"].map(d => `<div class="cal-wd">${d}</div>`).join("")}</div>
+    <div class="cal-grid">${cells}</div>
+    <div class="cal-legend"><span><i class="lg-has"></i> Trained</span><span><i class="lg-today"></i> Today</span>${calSelected ? `<button class="cal-clear" data-cal-clear>Clear filter</button>` : ""}</div>
+  </div>`;
+  el.querySelector("[data-cal-prev]").onclick = () => { calMonth = { y: m === 0 ? y - 1 : y, m: (m + 11) % 12 }; renderLogCalendar(); };
+  el.querySelector("[data-cal-next]").onclick = () => { calMonth = { y: m === 11 ? y + 1 : y, m: (m + 1) % 12 }; renderLogCalendar(); };
+  el.querySelectorAll("[data-cal-day]").forEach(c => c.onclick = () => {
+    const k = c.dataset.calDay;
+    calSelected = (calSelected === k) ? null : k;
+    renderLogHistory();
+  });
+  const clr = el.querySelector("[data-cal-clear]");
+  if (clr) clr.onclick = () => { calSelected = null; renderLogHistory(); };
+}
+
+function renderLogForm() {
+  const w = document.getElementById("logFormWrap");
+  if (logSeg === "train") {
+    const e = editingId ? S.logs.find(x => x.id === editingId && x.kind === "train") : null;
+    if (editingId && !e) editingId = null;
+    const TYPES = ["Class (NoGi)","Class (Gi)","Private","Open Mat","Solo Drill","Competition"];
+    let curType = "Class (NoGi)";
+    if (e) {
+      if (e.type === "Private") curType = "Private";
+      else if (e.type === "Open Mat") curType = "Open Mat";
+      else if (e.type === "Solo Drill") curType = "Solo Drill";
+      else if (e.type === "Competition") curType = "Competition";
+      else curType = e.format === "Gi" ? "Class (Gi)" : "Class (NoGi)";
+    }
+    const ENERGIES = ["🔥 High","⚡ Medium","🪫 Low"];
+    const curEnergy = e?.energy || "⚡ Medium";
+    // Title: keep custom titles (e.g. seed "PT 5: ..."); default to type label for new entries
+    const curTitle = e ? (e.title || curType) : "";
+    w.innerHTML = `<div class="card"><div class="card-h"><span class="left">${icon("pencil",{size:15})} ${e ? "Edit session" : "Log a session"}</span>${e ? `<button class="ghost" id="lcancel">Cancel</button>` : ""}</div>
+      <label class="f">Type</label>
+      <div class="chips" id="ltype">
+        ${TYPES.map(t=>`<div class="chip ${t===curType?"on":""}" data-v="${t}">${t}</div>`).join("")}
+      </div>
+      <label class="f">Title (optional)</label>
+      <input type="text" id="ltitle" value="${esc(curTitle)}" placeholder="e.g. PT 5: Half guard passing">
+      <div class="row2">
+        <div><label class="f">Date</label><input type="date" id="ldate" value="${e?.date || todayISO()}"></div>
+        <div><label class="f">Duration (min)</label><input type="number" id="ldur" value="${e?.duration || ""}" placeholder="60" inputmode="numeric"></div>
+      </div>
+      <div class="row2">
+        <div><label class="f">Rounds</label><input type="number" id="lrounds" value="${e?.rounds || ""}" placeholder="5" inputmode="numeric"></div>
+        <div><label class="f">Energy</label><select id="lenergy">${ENERGIES.map(o=>`<option ${o===curEnergy?"selected":""}>${o}</option>`).join("")}</select></div>
+      </div>
+      <label class="f">Techniques learned / drilled</label>
+      <textarea id="ltech" placeholder="What did you drill today?">${esc(e?.techniques||"")}</textarea>
+      <label class="f">Key takeaway / tips to remember</label>
+      <textarea id="ltake" placeholder="The one thing to remember from today">${esc(e?.takeaway||"")}</textarea>
+      <label class="f">Sparring notes</label>
+      <textarea id="lspar" placeholder="What worked, what got you in trouble">${esc(e?.notes||"")}</textarea>
+      <div id="privExtra" style="display:${curType==="Private"?"block":"none"}">
+        <label class="f">Homework from Neoh</label>
+        <textarea id="lhw" placeholder="Homework for next time">${esc(e?.homework||"")}</textarea>
+      </div>
+      <button class="primary" id="lsave">${e ? "Save Changes" : "Save Session"}</button>
+    </div>`;
+    const chips = w.querySelectorAll("#ltype .chip");
+    chips.forEach(c=>c.onclick=()=>{ chips.forEach(x=>x.classList.remove("on")); c.classList.add("on");
+      document.getElementById("privExtra").style.display = c.dataset.v==="Private"?"block":"none"; });
+    document.getElementById("lsave").onclick=()=>{
+      const type = w.querySelector("#ltype .chip.on").dataset.v;
+      const titleInput = document.getElementById("ltitle").value.trim();
+      const fields = { kind:"train",
+        type: type.startsWith("Class")?"Class":type,
+        format: type==="Class (NoGi)"?"NoGi":(type==="Class (Gi)"?"Gi":""),
+        title: titleInput || type,
+        gym: e?.gym || "Carpe Diem",
+        date: document.getElementById("ldate").value || todayISO(),
+        duration: +document.getElementById("ldur").value || null,
+        rounds: +document.getElementById("lrounds").value || null,
+        energy: document.getElementById("lenergy").value,
+        techniques: document.getElementById("ltech").value.trim(),
+        takeaway: document.getElementById("ltake").value.trim(),
+        notes: document.getElementById("lspar").value.trim(),
+        homework: type==="Private" ? document.getElementById("lhw").value.trim() : "" };
+      if (e) { Object.assign(e, fields); editingId = null; }
+      else { S.logs.push({ id: uid(), ...fields }); }
+      save(); renderLogForm(); renderLogHistory();
+    };
+    if (e) document.getElementById("lcancel").onclick = cancelEdit;
+  } else if (logSeg === "snc") {
+    const e = editingId ? S.logs.find(x => x.id === editingId && x.kind === "snc") : null;
+    if (editingId && !e) editingId = null;
+    const WORKOUTS = ["Session A","Session B","Cardio","Strength","Mobility","Rolling"];
+    const curWorkout = e?.workout || "Session A";
+    const INTENSITY = ["High","Medium","Low"];
+    const curInt = e?.intensity || "Medium";
+    w.innerHTML = `<div class="card"><div class="card-h"><span class="left">${icon("dumbbell",{size:15})} ${e ? "Edit workout" : "Log S&amp;C"}</span>${e ? `<button class="ghost" id="scancel">Cancel</button>` : ""}</div>
+      <label class="f">Workout</label>
+      <div class="chips" id="stype">${WORKOUTS.map(t=>`<div class="chip ${t===curWorkout?"on":""}" data-v="${t}">${t}</div>`).join("")}</div>
+      <div class="row2">
+        <div><label class="f">Date</label><input type="date" id="sdate" value="${e?.date || todayISO()}"></div>
+        <div><label class="f">Duration (min)</label><input type="number" id="sdur" value="${e?.duration || ""}" placeholder="30" inputmode="numeric"></div>
+      </div>
+      <label class="f">Intensity</label>
+      <select id="sint">${INTENSITY.map(o=>`<option ${o===curInt?"selected":""}>${o}</option>`).join("")}</select>
+      <label class="f">Details</label>
+      <textarea id="sdet" placeholder="Weights, sets, how it felt">${esc(e?.details||"")}</textarea>
+      <button class="primary" id="ssave">${e ? "Save Changes" : "Save Workout"}</button>
+    </div>`;
+    const chips = w.querySelectorAll("#stype .chip");
+    chips.forEach(c=>c.onclick=()=>{ chips.forEach(x=>x.classList.remove("on")); c.classList.add("on"); });
+    document.getElementById("ssave").onclick=()=>{
+      const t = w.querySelector("#stype .chip.on").dataset.v;
+      const fields = { kind:"snc", workout:t, type: t.startsWith("Session")?"BJJ S&C":t,
+        date: document.getElementById("sdate").value || todayISO(),
+        duration: +document.getElementById("sdur").value || null,
+        intensity: document.getElementById("sint").value,
+        details: document.getElementById("sdet").value.trim() };
+      if (e) { Object.assign(e, fields); editingId = null; }
+      else { S.logs.push({ id: uid(), ...fields }); }
+      save(); renderLogForm(); renderLogHistory();
+    };
+    if (e) document.getElementById("scancel").onclick = cancelEdit;
+  } else {
+    const e = editingId ? S.weights.find(x => x.id === editingId) : null;
+    if (editingId && !e) editingId = null;
+    const last = S.weights.length ? S.weights[S.weights.length-1] : null;
+    w.innerHTML = `<div class="card"><div class="card-h"><span class="left">${icon("scale",{size:15})} ${e ? "Edit weight entry" : "Log weight"}</span>${e ? `<button class="ghost" id="wcancel">Cancel</button>` : ""}</div>
+      ${e ? "" : `<div class="bigstat" style="margin-bottom:10px">
+        <div class="stat"><div class="num">${last?last.kg.toFixed(1):"–"}</div><div class="lbl">Latest kg</div></div>
+        <div class="stat"><div class="num" style="color:var(--green)">${PROFILE.weightLimitKg}</div><div class="lbl">Limit kg</div></div>
+        <div class="stat"><div class="num" style="color:${last && last.kg>PROFILE.weightLimitKg ? "var(--red)":"var(--green)"}">${last?(PROFILE.weightLimitKg-last.kg).toFixed(1):"–"}</div><div class="lbl">Buffer kg</div></div>
+      </div>`}
+      <div class="row2">
+        <div><label class="f">Weight (kg)</label><input type="number" id="wkg" step="0.1" value="${e ? e.kg : (last ? last.kg.toFixed(1) : PROFILE.weightKg.toFixed(1))}" placeholder="75.0" inputmode="decimal"></div>
+        <div><label class="f">Date</label><input type="date" id="wdate" value="${e?.date || todayISO()}"></div>
+      </div>
+      <div class="stepper-row">
+        <button type="button" class="step" data-d="-0.5">−0.5</button>
+        <button type="button" class="step" data-d="-0.1">−0.1</button>
+        <button type="button" class="step" data-d="0.1">+0.1</button>
+        <button type="button" class="step" data-d="0.5">+0.5</button>
+      </div>
+      <input type="text" id="wnote" value="${esc(e?.note||"")}" placeholder="Note (e.g. after training)">
+      <button class="primary" id="wsave">${e ? "Save Changes" : "Save Weight"}</button>
+      ${e ? "" : `<p class="hint" style="margin-top:8px">Tip from the S&C plan: weigh yourself after every session to learn your water-loss patterns.</p>`}
+    </div>`;
+    document.getElementById("wsave").onclick=()=>{
+      const kg = parseFloat(document.getElementById("wkg").value);
+      if (!kg) return;
+      const fields = { kg, date: document.getElementById("wdate").value || todayISO(), note: document.getElementById("wnote").value.trim() };
+      if (e) { Object.assign(e, fields); editingId = null; }
+      else { S.weights.push({ id: uid(), ...fields }); }
+      S.weights.sort((a,b)=>a.date.localeCompare(b.date));
+      save(); renderLogForm(); renderLogHistory();
+    };
+    w.querySelectorAll(".step").forEach(b=>b.onclick=()=>{
+      const inp = document.getElementById("wkg");
+      const cur = parseFloat(inp.value) || (last ? last.kg : PROFILE.weightKg);
+      inp.value = (cur + parseFloat(b.dataset.d)).toFixed(1);
+    });
+    if (e) document.getElementById("wcancel").onclick = cancelEdit;
+  }
+}
+const editDelRow = (editAttr, delAttr, id) => `<div class="row2" style="margin-top:10px">
+  <button class="ghost" data-${editAttr}="${id}" style="width:100%">Edit</button>
+  <button class="ghost" data-${delAttr}="${id}" style="width:100%; color:var(--red)">Delete</button>
+</div>`;
+function renderLogHistory() {
+  const el = document.getElementById("logHistory");
+  let items;
+  if (logSeg==="weight") {
+    items = S.weights.slice().reverse().map(w=>`<div class="item" data-exp>
+      <div class="t"><span>${w.kg.toFixed(1)} kg</span><span class="pill ${w.kg<=PROFILE.weightLimitKg?"good":"alert"}">${w.kg<=PROFILE.weightLimitKg?"under":"OVER"}</span></div>
+      <div class="m">${fmtDate(w.date)}${w.note?" · "+esc(w.note):""}</div>
+      <div class="detail">${editDelRow("edit-w","del-w",w.id)}</div></div>`).join("");
+  } else if (logSeg==="snc") {
+    items = S.logs.filter(l=>l.kind==="snc").sort((a,b)=>b.date.localeCompare(a.date)).map(l=>`<div class="item" data-exp>
+        <div class="t"><span>${esc(l.workout)}</span><span class="pill ${l.intensity==="High"?"alert":l.intensity==="Medium"?"warn":"good"}">${esc(l.intensity||"")}</span></div>
+        <div class="m">${fmtDate(l.date)}${l.duration?` · ${l.duration} min`:""}</div>
+        <div class="detail">${l.details?`<p style="white-space:pre-wrap">${esc(l.details)}</p>`:""}${editDelRow("edit-l","del-l",l.id)}</div></div>`).join("");
+  } else { // train — filtered by calendar selection, grouped by date (Equinox Activity style)
+    let arr = S.logs.filter(l=>l.kind==="train");
+    if (calSelected) arr = arr.filter(l=>l.date===calSelected);
+    arr.sort((a,b)=>b.date.localeCompare(a.date));
+    let lastD = "";
+    items = arr.map(l=>{
+      const fmt = l.format ? ` · ${l.format}` : "";
+      let grp = "";
+      if (!calSelected && l.date !== lastD) {
+        lastD = l.date;
+        grp = `<div class="log-date-head">${new Date(l.date+"T00:00:00").toLocaleDateString("en-US",{weekday:"short", day:"numeric", month:"short"})}</div>`;
+      }
+      return grp + `<div class="item" data-exp>
+          <div class="t"><span>${esc(l.title||l.type)}</span><span class="pill ${l.type==="Private"?"ember":l.type==="Open Mat"?"good":"petrol"}">${esc(l.type)}</span></div>
+          <div class="m">${fmtDate(l.date)}${fmt}${l.duration?` · ${l.duration} min`:""}${l.rounds?` · ${l.rounds} rounds`:""}${l.energy?` · ${esc(l.energy)}`:""}</div>
+          <div class="detail">
+            ${l.techniques?`<p><b>Techniques:</b> ${esc(l.techniques)}</p>`:""}
+            ${l.takeaway?`<p style="margin-top:4px"><b>Takeaway:</b> ${esc(l.takeaway)}</p>`:""}
+            ${l.notes?`<p style="margin-top:4px"><b>Notes:</b> <span style="white-space:pre-wrap">${esc(l.notes)}</span></p>`:""}
+            ${l.homework?`<p style="margin-top:4px"><b>Homework:</b> <span style="white-space:pre-wrap">${esc(l.homework)}</span></p>`:""}
+            ${editDelRow("edit-l","del-l",l.id)}
+          </div></div>`;
+    }).join("");
+  }
+  el.innerHTML = items || `<p class="empty">${logSeg==="train"&&calSelected?"No sessions on this day. Tap the date again to clear.":"Nothing here yet."}</p>`;
+  el.querySelectorAll("[data-exp]").forEach(x=>x.onclick=(e)=>{ if(e.target.closest("button, .del"))return; x.classList.toggle("open"); });
+  el.querySelectorAll("[data-edit-l]").forEach(x=>x.onclick=(ev)=>{ ev.stopPropagation(); startEdit(x.dataset.editL); });
+  el.querySelectorAll("[data-edit-w]").forEach(x=>x.onclick=(ev)=>{ ev.stopPropagation(); startEdit(x.dataset.editW); });
+  el.querySelectorAll("[data-del-l]").forEach(x=>x.onclick=(ev)=>{ ev.stopPropagation(); if(confirm("Delete this entry?")){ S.logs = S.logs.filter(l=>l.id!==x.dataset.delL); if(editingId===x.dataset.delL){editingId=null; renderLogForm();} save(); renderLogHistory(); }});
+  el.querySelectorAll("[data-del-w]").forEach(x=>x.onclick=(ev)=>{ ev.stopPropagation(); if(confirm("Delete this entry?")){ S.weights = S.weights.filter(l=>l.id!==x.dataset.delW); if(editingId===x.dataset.delW){editingId=null;} save(); renderLogForm(); renderLogHistory(); }});
+  renderLogCalendar();
+}
+document.getElementById("logSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  document.getElementById("logSeg").querySelectorAll("button").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); logSeg = b.dataset.seg; editingId = null; renderLogForm(); renderLogHistory();
+});
+
+/* ============================================================
+   LIBRARY VIEW
+   ============================================================ */
+let libPos = "All", libConf = "All", libQuery = "", openTechId = null;
+function renderLibChips() {
+  const pc = document.getElementById("libPosChips");
+  pc.innerHTML = ["All",...POSITIONS].map(p=>`<div class="chip ${libPos===p?"on":""}" data-p="${esc(p)}">${esc(p)}</div>`).join("");
+  pc.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{ libPos=c.dataset.p; renderLibChips(); renderTechList(); });
+  const cc = document.getElementById("libConfChips");
+  cc.innerHTML = ["All","Confident","Developing","New"].map(p=>`<div class="chip ${libConf===p?"on":""}" data-p="${p}">${p==="All"?"All levels":`<span class="dot ${confDot(p)}" style="margin-right:6px"></span>${p}`}</div>`).join("");
+  cc.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{ libConf=c.dataset.p; renderLibChips(); renderTechList(); });
+}
+function renderTechList() {
+  const el = document.getElementById("techList");
+  let list = S.techniques.filter(t=>
+    (libPos==="All"||t.position===libPos) &&
+    (libConf==="All"||t.confidence===libConf) &&
+    (!libQuery || (t.name+" "+(t.notes||"")).toLowerCase().includes(libQuery)));
+  const order = {New:0, Developing:1, Confident:2};
+  list.sort((a,b)=> (order[a.confidence]-order[b.confidence]) || a.name.localeCompare(b.name));
+  el.innerHTML = list.map(t=>{
+    const open = t.id===openTechId;
+    return `<div class="item ${open?"open":""}" data-tech="${t.id}">
+      <div class="t"><span style="display:flex;align-items:center;gap:9px"><span class="dot ${confDot(t.confidence)}"></span> ${esc(t.name)}</span>
+        <span class="star ${t.queued?"on":""}" data-star="${t.id}">${icon("star",{size:18, filled:t.queued})}</span></div>
+      <div class="m">${esc(t.position)} · ${esc(t.category)} · from ${esc(t.learnedFrom)}</div>
+      <div class="detail">
+        <p style="white-space:pre-wrap; line-height:1.6">${esc(t.notes||"")}</p>
+        ${t.video?`<p style="margin-top:8px"><a class="vlink" href="${esc(t.video)}" target="_blank" rel="noopener">${icon("play",{size:14})} Watch video</a></p>`:""}
+        <div class="chips" style="margin-top:12px">
+          ${["New","Developing","Confident"].map(c=>`<div class="chip ${t.confidence===c?"on":""}" data-conf="${c}" data-cid="${t.id}"><span class="dot ${confDot(c)}" style="margin-right:6px"></span>${c}</div>`).join("")}
+        </div>
+        <div class="row2" style="margin-top:8px">
+          <button class="ghost" data-edit-t="${t.id}" style="width:100%">Edit</button>
+          <button class="ghost" data-vid="${t.id}" style="width:100%">${t.video?"Edit video":"Add video"}</button>
+        </div>
+        <button class="ghost danger" data-delt="${t.id}" style="width:100%; margin-top:6px">Delete technique</button>
+      </div></div>`;
+  }).join("") || `<p class="empty">No techniques match.</p>`;
+
+  el.querySelectorAll("[data-tech]").forEach(x=>x.onclick=(e)=>{
+    if (e.target.closest(".star, .chip, button, a")) return;
+    openTechId = openTechId===x.dataset.tech ? null : x.dataset.tech;
+    renderTechList();
+  });
+  el.querySelectorAll("[data-star]").forEach(x=>x.onclick=()=>{ const t=S.techniques.find(y=>y.id===x.dataset.star); t.queued=!t.queued; save(); renderTechList(); });
+  el.querySelectorAll("[data-conf]").forEach(x=>x.onclick=()=>{ const t=S.techniques.find(y=>y.id===x.dataset.cid); t.confidence=x.dataset.conf; save(); renderTechList(); });
+  el.querySelectorAll("[data-edit-t]").forEach(x=>x.onclick=(ev)=>{ ev.stopPropagation(); openTechEdit(x.dataset.editT); });
+  el.querySelectorAll("[data-vid]").forEach(x=>x.onclick=()=>{
+    const t=S.techniques.find(y=>y.id===x.dataset.vid);
+    const v = prompt("Video URL (YouTube/Instagram):", t.video||"");
+    if (v!==null) { t.video = v.trim()||null; save(); renderTechList(); }
+  });
+  el.querySelectorAll("[data-delt]").forEach(x=>x.onclick=()=>{
+    if (confirm("Delete this technique?")) { S.techniques = S.techniques.filter(y=>y.id!==x.dataset.delt); save(); renderTechList(); }
+  });
+}
+let editingTechId = null;
+function openTechEdit(id) {
+  const t = S.techniques.find(y=>y.id===id);
+  if (!t) return;
+  editingTechId = id;
+  const f = document.getElementById("techForm");
+  document.getElementById("tfName").value = t.name;
+  document.getElementById("tfCat").value = t.category;
+  document.getElementById("tfPos").value = t.position;
+  document.getElementById("tfConf").value = t.confidence;
+  document.getElementById("tfFrom").value = t.learnedFrom;
+  document.getElementById("tfVideo").value = t.video || "";
+  document.getElementById("tfNotes").value = t.notes || "";
+  document.getElementById("tfSave").textContent = "Save Changes";
+  f.style.display = "block";
+  f.scrollIntoView({behavior:"smooth", block:"start"});
+}
+function openTech(id) { openTechId = id; libPos="All"; libConf="All"; libQuery=""; document.getElementById("libSearch").value=""; renderLibChips(); renderTechList();
+  setTimeout(()=>{ const e=document.querySelector(`[data-tech="${id}"]`); if(e) e.scrollIntoView({behavior:"smooth", block:"center"}); }, 50); }
+document.getElementById("libSearch").oninput = e => { libQuery = e.target.value.toLowerCase(); renderTechList(); };
+document.getElementById("addTechBtn").onclick = () => {
+  const f = document.getElementById("techForm");
+  if (editingTechId) { editingTechId = null; ["tfName","tfVideo","tfNotes"].forEach(i=>document.getElementById(i).value=""); document.getElementById("tfSave").textContent = "Save Technique"; }
+  f.style.display = f.style.display==="none"?"block":"none";
+};
+document.getElementById("tfCat").innerHTML = CATEGORIES.map(c=>`<option>${c}</option>`).join("");
+document.getElementById("tfPos").innerHTML = POSITIONS.map(c=>`<option>${c}</option>`).join("");
+document.getElementById("tfSave").onclick = () => {
+  const name = document.getElementById("tfName").value.trim();
+  if (!name) return;
+  const fields = { name, category:document.getElementById("tfCat").value, position:document.getElementById("tfPos").value,
+    confidence:document.getElementById("tfConf").value, learnedFrom:document.getElementById("tfFrom").value,
+    video:document.getElementById("tfVideo").value.trim()||null, notes:document.getElementById("tfNotes").value.trim() };
+  if (editingTechId) {
+    const t = S.techniques.find(y=>y.id===editingTechId);
+    if (t) Object.assign(t, fields);
+    editingTechId = null;
+    document.getElementById("tfSave").textContent = "Save Technique";
+  } else {
+    S.techniques.push({ id:uid(), queued:false, ...fields });
+  }
+  save();
+  document.getElementById("techForm").style.display="none";
+  ["tfName","tfVideo","tfNotes"].forEach(i=>document.getElementById(i).value="");
+  renderTechList();
+};
+
+/* ============================================================
+   COMP VIEW
+   ============================================================ */
+function renderComp() {
+  document.getElementById("compCounts").innerHTML = COMPS.map(c=>{
+    const d = daysUntil(c.date);
+    return `<div class="count"><div class="days">${d}</div><div class="ev">${esc(c.name)}</div><div class="dt">days · ${fmtDate(c.date)}</div></div>`;
+  }).join("");
+
+  // weight panel
+  const wp = document.getElementById("weightPanel");
+  const ws = S.weights;
+  const last = ws.length?ws[ws.length-1]:null;
+  const cur = last?last.kg:PROFILE.weightKg;
+  const buffer = (PROFILE.weightLimitKg - cur);
+  let chart = "";
+  if (ws.length >= 2) {
+    const W=320,H=140,P=22;
+    const kgs = ws.map(w=>w.kg);
+    const lo = Math.min(...kgs, PROFILE.weightLimitKg)-0.6, hi = Math.max(...kgs, PROFILE.weightLimitKg)+0.6;
+    const x = i => P + i*(W-2*P)/(ws.length-1);
+    const y = k => H-P - (k-lo)*(H-2*P)/(hi-lo);
+    const pts = ws.map((w,i)=>`${x(i)},${y(w.kg)}`).join(" ");
+    const yl = y(PROFILE.weightLimitKg);
+    chart = `<svg class="chart" viewBox="0 0 ${W} ${H}">
+      <line x1="${P}" y1="${yl}" x2="${W-P}" y2="${yl}" stroke="var(--red)" stroke-dasharray="4 3" stroke-width="1"/>
+      <text x="${W-P}" y="${yl-4}" fill="var(--red)" font-size="9" text-anchor="end">limit ${PROFILE.weightLimitKg}</text>
+      <polyline points="${pts}" fill="none" stroke="var(--chart-line)" stroke-width="2"/>
+      ${ws.map((w,i)=>`<circle cx="${x(i)}" cy="${y(w.kg)}" r="3" fill="var(--chart-line)"/>`).join("")}
+      <text x="${P}" y="${H-4}" fill="var(--muted)" font-size="9">${fmtDate(ws[0].date)}</text>
+      <text x="${W-P}" y="${H-4}" fill="var(--muted)" font-size="9" text-anchor="end">${fmtDate(ws[ws.length-1].date)}</text>
+    </svg>`;
+  }
+  wp.innerHTML = `
+    <div class="bigstat" style="margin-bottom:10px">
+      <div class="stat"><div class="num">${cur.toFixed(1)}</div><div class="lbl">${last?"Latest kg":"~Current kg"}</div></div>
+      <div class="stat"><div class="num" style="color:var(--red)">${PROFILE.weightLimitKg}</div><div class="lbl">Limit kg</div></div>
+      <div class="stat"><div class="num" style="color:${buffer>=0?"var(--green)":"var(--red)"}">${buffer>=0?"-":"+"}${Math.abs(buffer).toFixed(1)}</div><div class="lbl">Buffer kg</div></div>
+    </div>
+    ${chart || `<p class="hint">Log weigh-ins (Log tab → Weight) to see your trend here.</p>`}
+    <p class="hint" style="margin-top:8px"><b>Strategy:</b> ${esc(NUTRITION.weighIn)}</p>`;
+
+  // goals
+  const gl = document.getElementById("goalList");
+  const pOrder = {"P1":0,"P2":1,"P3":2};
+  const goals = S.goals.slice().sort((a,b)=>pOrder[a.priority]-pOrder[b.priority]);
+  gl.innerHTML = goals.map(g=>{
+    const sc = g.status==="Confident"?"good":(g.status==="In Progress"?"warn":"");
+    return `<div class="item" data-gexp>
+      <div class="t"><span>${esc(g.goal)}</span><span class="pill ${sc}" data-gstat="${g.id}" style="flex:none">${esc(g.status)}</span></div>
+      <div class="m"><span class="pill ${g.priority==="P1"?"alert":g.priority==="P2"?"warn":"good"}" style="padding:1px 8px">${g.priority}</span> ${esc(g.category)}${g.targetDate?" · by "+fmtDate(g.targetDate):""}</div>
+      <div class="detail">${g.notes?`<p style="white-space:pre-wrap">${esc(g.notes)}</p>`:""}
+        <div class="row2" style="margin-top:10px">
+          <button class="ghost" data-edit-g="${g.id}" style="width:100%">Edit</button>
+          <button class="ghost danger" data-delg="${g.id}" style="width:100%">Delete</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+  gl.querySelectorAll("[data-gexp]").forEach(x=>x.onclick=(e)=>{ if(e.target.closest("button, [data-gstat]"))return; x.classList.toggle("open"); });
+  gl.querySelectorAll("[data-gstat]").forEach(x=>x.onclick=()=>{
+    const g=S.goals.find(y=>y.id===x.dataset.gstat);
+    g.status = g.status==="Not Started"?"In Progress":(g.status==="In Progress"?"Confident":"Not Started");
+    save(); renderComp();
+  });
+  gl.querySelectorAll("[data-edit-g]").forEach(x=>x.onclick=(ev)=>{ ev.stopPropagation(); openGoalEdit(x.dataset.editG); });
+  gl.querySelectorAll("[data-delg]").forEach(x=>x.onclick=(ev)=>{ ev.stopPropagation(); if(confirm("Delete this goal?")){ S.goals=S.goals.filter(y=>y.id!==x.dataset.delg); if(editingGoalId===x.dataset.delg) editingGoalId=null; save(); renderComp(); }});
+
+  // game plans
+  const accHtml = (sections, flow) =>
+    sections.map((s,i)=>`<div class="acc ${i===0?"open":""}"><div class="acc-h">${esc(s.t)}<span class="car">›</span></div>
+      <div class="acc-b"><ul class="bullets">${s.b.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div>`).join("") +
+    `<div style="margin-top:10px"><div class="flowbox">${esc(flow)}</div></div>`;
+  document.getElementById("gpGi").innerHTML = accHtml(GAMEPLAN_GI, GAMEPLAN_GI_FLOW);
+  document.getElementById("gpNogi").innerHTML = accHtml(GAMEPLAN_NOGI, GAMEPLAN_NOGI_FLOW);
+  document.querySelectorAll("#view-comp .acc-h").forEach(h=>h.onclick=()=>h.parentElement.classList.toggle("open"));
+}
+let editingGoalId = null;
+function openGoalEdit(id) {
+  const g = S.goals.find(y=>y.id===id);
+  if (!g) return;
+  editingGoalId = id;
+  const f = document.getElementById("goalForm");
+  document.getElementById("gfGoal").value = g.goal;
+  document.getElementById("gfCat").value = g.category;
+  document.getElementById("gfPri").value = g.priority;
+  document.getElementById("gfDate").value = g.targetDate || "";
+  document.getElementById("gfNotes").value = g.notes || "";
+  document.getElementById("gfSave").textContent = "Save Changes";
+  f.style.display = "block";
+  f.scrollIntoView({behavior:"smooth", block:"start"});
+}
+document.getElementById("addGoalBtn").onclick=()=>{
+  const f=document.getElementById("goalForm");
+  if (editingGoalId) { editingGoalId = null; ["gfGoal","gfDate","gfNotes"].forEach(i=>document.getElementById(i).value=""); document.getElementById("gfSave").textContent = "Save Goal"; }
+  f.style.display=f.style.display==="none"?"block":"none";
+};
+document.getElementById("gfSave").onclick=()=>{
+  const goal = document.getElementById("gfGoal").value.trim(); if(!goal) return;
+  const fields = { goal, category:document.getElementById("gfCat").value, priority:document.getElementById("gfPri").value,
+    targetDate:document.getElementById("gfDate").value||null, notes:document.getElementById("gfNotes").value.trim() };
+  if (editingGoalId) {
+    const g = S.goals.find(y=>y.id===editingGoalId);
+    if (g) Object.assign(g, fields);
+    editingGoalId = null;
+    document.getElementById("gfSave").textContent = "Save Goal";
+  } else {
+    S.goals.push({ id:uid(), status:"Not Started", ...fields });
+  }
+  save(); document.getElementById("goalForm").style.display="none";
+  document.getElementById("gfGoal").value=""; document.getElementById("gfNotes").value="";
+  renderComp();
+};
+
+/* ============================================================
+   PLAN VIEW
+   ============================================================ */
+function currentSncWeek() {
+  const t = new Date(new Date().toDateString());
+  for (const w of SNC_WEEKS) {
+    const s = new Date(w.start+"T00:00:00"), e = new Date(s); e.setDate(s.getDate()+6);
+    if (t>=s && t<=e) return w;
+  }
+  return null;
+}
+function renderPlan() {
+  const cw = currentSncWeek();
+  const t = new Date(new Date().toDateString());
+  const preStart = new Date(SNC_WEEKS[0].start+"T00:00:00");
+  let phase;
+  if (cw) phase = `<div class="banner"><b>This week: Week ${cw.n} of 5</b> (${cw.vol} volume). ${esc(cw.focus)}. ${esc(cw.note)}</div>`;
+  else if (t < preStart) phase = `<div class="banner"><b>Base phase.</b> The 5-week comp block starts <b>Jun 22</b>. Until then: Sessions A + B, 2x/week (Wed + Sat/Sun), 30-40 min, never before BJJ.</div>`;
+  else phase = `<div class="banner">Comp block complete. Recover, then set the next target.</div>`;
+  document.getElementById("sncPhase").innerHTML = phase;
+
+  const tbl = rows => `<table>${rows}</table>`;
+  document.getElementById("sncPlan").innerHTML = `
+    <p class="hint">2 sessions/week, 30-40 min, on non-BJJ days (Wed + Sat/Sun). Goal: convert existing strength into mat performance, not build new strength. Plan structure carried over from the original block and re-anchored to Grappling Industries (Jul 26).</p>
+    <div class="acc"><div class="acc-h">Session A: Strength Maintenance + Grip<span class="car">›</span></div><div class="acc-b">
+      ${tbl(`<tr><th>Exercise</th><th>Sets</th><th>Load</th><th>Rest</th></tr>` + SNC_A.map(r=>`<tr><td><b>${r[0]}</b><div class="hint">${r[4]}</div></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join(""))}
+    </div></div>
+    <div class="acc"><div class="acc-h">Session B: Power + Conditioning Circuit<span class="car">›</span></div><div class="acc-b">
+      ${tbl(`<tr><th>Exercise</th><th>Sets</th><th>Rest</th></tr>` + SNC_B.map(r=>`<tr><td><b>${r[0]}</b><div class="hint">${r[3]}</div></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join(""))}
+    </div></div>
+    <div class="acc"><div class="acc-h">5-Week Periodization (to Jul 26)<span class="car">›</span></div><div class="acc-b">
+      ${tbl(`<tr><th>Wk</th><th>Start</th><th>Focus</th><th>Vol</th></tr>` + SNC_WEEKS.map(w=>`<tr ${cw&&cw.n===w.n?'style="color:var(--accent-text);font-weight:700"':""}><td>${w.n}</td><td>${fmtDate(w.start)}</td><td>${esc(w.focus)}<div class="hint">${esc(w.note)}</div></td><td>${w.vol}</td></tr>`).join(""))}
+    </div></div>
+    <div class="acc"><div class="acc-h">Baseline Lifts (Strong app)<span class="car">›</span></div><div class="acc-b">
+      ${tbl(`<tr><th>Lift</th><th>Working</th><th>Max</th></tr>` + SNC_BASELINE.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join(""))}
+    </div></div>
+    <div class="acc"><div class="acc-h">Key Rules<span class="car">›</span></div><div class="acc-b"><ul class="bullets">${SNC_RULES.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div></div>`;
+
+  document.getElementById("nutrition").innerHTML = `
+    <ul class="bullets">${NUTRITION.status.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+    <div class="acc"><div class="acc-h">Daily Targets<span class="car">›</span></div><div class="acc-b">
+      <table><tr><th>Macro</th><th>Target</th></tr>${NUTRITION.targets.map(r=>`<tr><td><b>${r[0]}</b><div class="hint">${r[2]}</div></td><td>${r[1]}</td></tr>`).join("")}</table>
+    </div></div>
+    <div class="acc"><div class="acc-h">Training Days (Mon, Tue, Thu, Fri)<span class="car">›</span></div><div class="acc-b"><ul class="bullets">${NUTRITION.trainDays.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div>
+    <div class="acc"><div class="acc-h">Rest Days (Wed, Sat, Sun)<span class="car">›</span></div><div class="acc-b"><p>${esc(NUTRITION.restDays)}</p></div></div>
+    <div class="acc"><div class="acc-h">Supplements<span class="car">›</span></div><div class="acc-b"><ul class="bullets">${NUTRITION.supps.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div>`;
+
+  document.getElementById("schedule").innerHTML = `
+    <table><tr><th>Day</th><th>Time</th><th>Session</th></tr>
+    ${SCHEDULE_CURRENT.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}<div class="hint">${r[3]}</div></td></tr>`).join("")}</table>
+    <p class="hint" style="margin:8px 0 4px">That's 4 sessions/week + 1 private every 2 weeks. Only classes labeled NoGi are no-gi; everything else is gi.</p>
+    <div class="acc"><div class="acc-h">Full Carpe Diem slots (my availability)<span class="car">›</span></div><div class="acc-b">
+      <table><tr><th>Day</th><th>12pm</th><th>1pm</th><th>8pm</th></tr>
+      ${SCHEDULE_FULL.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</table>
+      <p class="hint" style="margin-top:6px">Availability: lunch (12pm) or evening (8pm+).</p>
+    </div></div>`;
+
+  document.querySelectorAll("#view-plan .acc-h").forEach(h=>h.onclick=()=>h.parentElement.classList.toggle("open"));
+}
+
+/* data export/import */
+document.getElementById("exportBtn").onclick=()=>{
+  const blob = new Blob([JSON.stringify(S,null,1)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "bjj-hub-backup-"+todayISO()+".json";
+  a.click();
+};
+document.getElementById("importBtn").onclick=()=>{
+  const box = document.getElementById("dataBox");
+  if (box.style.display==="none") { box.style.display="block"; box.focus(); return; }
+  try {
+    const d = JSON.parse(box.value);
+    if (!d.techniques) throw new Error("bad");
+    S = d; save(); box.style.display="none"; box.value="";
+    renderAll(); alert("Backup imported.");
+  } catch(e) { alert("That doesn't look like a valid backup. Paste the exported JSON and tap Import again."); }
+};
+
+/* ============================================================
+   FILM ROOM — mirror a YouTube playlist (read-only)
+   Config lives per-device under VIDEO_KEY (kept out of the synced gist, so the
+   API key never leaves this device). Last fetch is cached for instant/offline
+   render. Needs an Unlisted or Public playlist + a YouTube Data API key;
+   Private playlists and Watch Later can't be read with a key.
+   ============================================================ */
+const VIDEO_KEY = "bjjhub_video";
+const VIDEO_CACHE = "bjjhub_video_cache";
+let videoCfg = (() => { try { return JSON.parse(localStorage.getItem(VIDEO_KEY)) || null; } catch(e) { return null; } })();
+let videoSetupOpen = false;
+
+function parsePlaylistId(s) {
+  const m = String(s || "").match(/[?&]list=([A-Za-z0-9_-]+)/);
+  return m ? m[1] : String(s || "").trim();
+}
+
+async function fetchPlaylist() {
+  if (!videoCfg || !videoCfg.apiKey || !videoCfg.playlistId) return [];
+  const items = [];
+  let pageToken = "", pages = 0;
+  do {
+    const url = "https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50"
+      + "&playlistId=" + encodeURIComponent(videoCfg.playlistId)
+      + "&key=" + encodeURIComponent(videoCfg.apiKey)
+      + (pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : "");
+    const res = await fetch(url);
+    if (!res.ok) {
+      let why = "HTTP " + res.status;
+      try { const e = await res.json(); if (e.error && e.error.message) why = e.error.message; } catch(_) {}
+      throw new Error(why);
+    }
+    const data = await res.json();
+    (data.items || []).forEach(it => {
+      const sn = it.snippet || {};
+      const vid = sn.resourceId && sn.resourceId.videoId;
+      const th = sn.thumbnails || {};
+      const thumb = ((th.medium || th.high || th.default) || {}).url || "";
+      if (vid && sn.title !== "Private video" && sn.title !== "Deleted video") {
+        items.push({ id: vid, title: sn.title || "", thumb });
+      }
+    });
+    pageToken = data.nextPageToken || "";
+  } while (pageToken && ++pages < 4);
+  localStorage.setItem(VIDEO_CACHE, JSON.stringify({ at: Date.now(), items }));
+  return items;
+}
+
+function videoSetupHTML() {
+  const k = videoCfg && videoCfg.apiKey ? esc(videoCfg.apiKey) : "";
+  const p = videoCfg && videoCfg.playlistId ? esc(videoCfg.playlistId) : "";
+  const editing = !!(videoCfg && videoCfg.apiKey && videoCfg.playlistId);
+  return `<p class="hint" style="margin-bottom:8px">Show a YouTube playlist of drills here. Use an <b>Unlisted</b> or Public playlist (not Private or Watch Later).</p>
+    <ol class="bullets" style="padding-left:18px; font-size:13px; margin-bottom:8px">
+      <li>Make a free <a class="vlink" href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API key</a> (enable the API, then Credentials &rarr; API key).</li>
+      <li>Paste the key and your playlist link below.</li>
+    </ol>
+    <label class="f">YouTube API key</label>
+    <input type="text" id="vidKey" value="${k}" placeholder="AIza…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label class="f">Playlist link or ID</label>
+    <input type="text" id="vidList" value="${p}" placeholder="https://youtube.com/playlist?list=…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button class="primary" id="vidConnect">${editing ? "Save" : "Connect playlist"}</button>
+    ${editing ? '<button class="ghost" id="vidCancel" style="width:100%; margin-top:8px">Cancel</button>' : ""}`;
+}
+
+function syncVideoFromData() {
+  if (!(S && S.video && S.video.apiKey && S.video.playlistId)) return;
+  const changed = !videoCfg || videoCfg.apiKey !== S.video.apiKey || videoCfg.playlistId !== S.video.playlistId;
+  videoCfg = { apiKey: S.video.apiKey, playlistId: S.video.playlistId };
+  try { localStorage.setItem(VIDEO_KEY, JSON.stringify(videoCfg)); } catch(e) {}
+  if (changed) { renderVideos(); maybeRefreshVideos(); }
+}
+
+function wireVideoSetup() {
+  const c = document.getElementById("vidConnect");
+  if (c) c.onclick = async () => {
+    const apiKey = document.getElementById("vidKey").value.trim();
+    const playlistId = parsePlaylistId(document.getElementById("vidList").value);
+    if (!apiKey || !playlistId) { alert("Paste both the API key and the playlist link."); return; }
+    const prev = videoCfg;
+    videoCfg = { apiKey, playlistId };
+    const wrap = document.getElementById("videoList");
+    if (wrap) wrap.innerHTML = '<p class="hint">Loading…</p>';
+    try {
+      await fetchPlaylist();
+      localStorage.setItem(VIDEO_KEY, JSON.stringify(videoCfg));
+      if (typeof S === "object" && S) { S.video = { apiKey: videoCfg.apiKey, playlistId: videoCfg.playlistId }; save(); }
+      videoSetupOpen = false;
+      renderVideos();
+    } catch(e) {
+      videoCfg = prev;
+      renderVideos();
+      alert("Couldn't load that playlist:\n" + e.message + "\n\nCheck the key has YouTube Data API v3 enabled and the playlist is Unlisted or Public.");
+    }
+  };
+  const x = document.getElementById("vidCancel");
+  if (x) x.onclick = () => { videoSetupOpen = false; renderVideos(); };
+}
+
+function renderVideos() {
+  const wrap = document.getElementById("videoList");
+  if (!wrap) return;
+  const configured = !!(videoCfg && videoCfg.apiKey && videoCfg.playlistId);
+  if (!configured || videoSetupOpen) {
+    wrap.innerHTML = videoSetupHTML();
+    wireVideoSetup();
+    return;
+  }
+  let items = [];
+  try { const c = JSON.parse(localStorage.getItem(VIDEO_CACHE)); items = (c && c.items) || []; } catch(e) {}
+  if (!items.length) {
+    wrap.innerHTML = '<p class="hint">No videos in that playlist yet. Add some on YouTube, then tap Refresh.</p>';
+    return;
+  }
+  wrap.innerHTML =
+    '<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">' +
+    items.map(v =>
+      '<a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener" style="text-decoration:none; color:inherit; display:block">' +
+        '<div style="aspect-ratio:16/9; border-radius:10px; overflow:hidden; background:rgba(127,127,127,.18)">' +
+          '<img src="' + esc(v.thumb) + '" loading="lazy" alt="" style="width:100%; height:100%; object-fit:cover; display:block">' +
+        '</div>' +
+        '<div style="font-size:12.5px; line-height:1.35; margin-top:5px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden">' + esc(v.title) + '</div>' +
+      '</a>'
+    ).join("") +
+    '</div>' +
+    '<button class="ghost" id="vidEdit" style="width:100%; margin-top:12px; font-size:12px">Change key or playlist</button>';
+  const ed = document.getElementById("vidEdit");
+  if (ed) ed.onclick = () => { videoSetupOpen = true; renderVideos(); };
+}
+
+async function refreshVideos(btn) {
+  if (!videoCfg) { renderVideos(); return; }
+  if (btn) btn.textContent = "…";
+  try { await fetchPlaylist(); renderVideos(); }
+  catch(err) { alert("Refresh failed:\n" + err.message); }
+  if (btn) btn.textContent = "Refresh";
+}
+
+function maybeRefreshVideos() {
+  if (!videoCfg || !videoCfg.apiKey || !videoCfg.playlistId) return;
+  let fresh = false;
+  try { const c = JSON.parse(localStorage.getItem(VIDEO_CACHE)); fresh = c && (Date.now() - c.at < 600000); } catch(e) {}
+  if (!fresh) fetchPlaylist().then(renderVideos).catch(() => {});
+}
+
+(function initFilmRoom() {
+  const r = document.getElementById("vidRefresh");
+  if (r) r.onclick = () => refreshVideos(r);
+  renderVideos();
+  maybeRefreshVideos();
+})();
+
+/* ============================================================
+   NAV
+   ============================================================ */
+const VIEWS = ["today","log","lib","plan","profile"];
+function showView(name) {
+  if (name==="comp") name="profile";
+  VIEWS.forEach(v=>{
+    document.getElementById("view-"+v).classList.toggle("active", v===name);
+  });
+  document.getElementById("view-comp").classList.toggle("active", name==="profile");
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on", b.dataset.view===name));
+  window.scrollTo(0,0);
+  if (name==="today") renderToday();
+  if (name==="log") { renderLogForm(); renderLogHistory(); }
+  if (name==="lib") { renderLibChips(); renderTechList(); renderVideos(); maybeRefreshVideos(); }
+  if (name==="plan") renderPlan();
+  if (name==="profile") { renderComp(); renderProfile(); renderSyncPanel(); }
+}
+document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>showView(b.dataset.view));
+
+function renderAll() {
+  const d = new Date();
+  document.getElementById("hdrSub").textContent =
+    d.toLocaleDateString("en-SG",{weekday:"short", day:"numeric", month:"short"}) +
+    " · " + daysUntil(COMPS[1].date) + " days to Grappling Industries";
+  showView("today");
+}
+
+/* ============================================================
+   AUTO-REFRESH ON UPDATE
+   Bump APP_VERSION whenever a meaningful update ships.
+   On load, fetch the live index.html and compare; show banner if new.
+   ============================================================ */
+const APP_VERSION = "2026-06-15-stoic-light";
+async function checkForUpdate() {
+  try {
+    const r = await fetch(window.location.pathname + "?_=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const txt = await r.text();
+    const m = txt.match(/const APP_VERSION = "([^"]+)"/);
+    if (m && m[1] !== APP_VERSION) {
+      document.getElementById("updateBanner").style.display = "block";
+    }
+  } catch(e) { /* offline, ignore */ }
+}
+setTimeout(checkForUpdate, 1500);
+
+/* ============================================================
+   SYNC (private GitHub Gist as backend)
+   - One-time setup: paste a PAT with `gist` scope. App creates a private gist.
+   - Second device: paste the same PAT and the gist ID shown by the first device.
+   - On load: pull from gist, replace local. On save: debounced push.
+   - Last write wins (single user, two devices is the assumed pattern).
+   ============================================================ */
+const SYNC_KEY = "bjjhub_sync";
+const GIST_FILE = "bjjhub.json";
+let syncCfg = (() => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || null; } catch(e) { return null; } })();
+function saveSyncCfg() { localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); }
+function syncOn() { return !!(syncCfg && syncCfg.token && syncCfg.gistId); }
+
+function setSyncStatus(text, color) {
+  const p = document.getElementById("syncStatus");
+  if (!p) return;
+  p.textContent = text;
+  p.className = "pill" + (color ? " " + color : "");
+}
+
+async function gistApi(path, opts={}) {
+  if (!syncCfg?.token) throw new Error("no token");
+  const r = await fetch("https://api.github.com" + path, {
+    ...opts,
+    headers: { Authorization: "Bearer " + syncCfg.token, Accept: "application/vnd.github+json", "Content-Type": "application/json", ...(opts.headers||{}) }
+  });
+  if (!r.ok) {
+    const body = await r.text().catch(()=>r.statusText);
+    throw new Error("GitHub " + r.status + ": " + body.slice(0,140));
+  }
+  return r.json();
+}
+
+async function syncFindGist() {
+  const data = await gistApi("/gists?per_page=100");
+  const g = (data || []).find(x => x.files && x.files[GIST_FILE]);
+  return g ? g.id : null;
+}
+async function syncCreateGist() {
+  const data = await gistApi("/gists", { method: "POST", body: JSON.stringify({
+    description: "BJJ Training Hub sync",
+    public: false,
+    files: { [GIST_FILE]: { content: JSON.stringify(S) } }
+  })});
+  syncCfg.gistId = data.id;
+  syncCfg.lastSync = Date.now();
+  saveSyncCfg();
+  return data.id;
+}
+async function syncPull() {
+  const data = await gistApi("/gists/" + syncCfg.gistId);
+  const file = data.files?.[GIST_FILE];
+  if (!file?.content) return false;
+  const remote = JSON.parse(file.content);
+  if (!remote?.techniques) return false;
+  S = remote;
+  localStorage.setItem(KEY, JSON.stringify(S));
+  syncVideoFromData();
+  syncCfg.lastSync = Date.now();
+  saveSyncCfg();
+  return true;
+}
+async function syncPush() {
+  await gistApi("/gists/" + syncCfg.gistId, { method: "PATCH", body: JSON.stringify({
+    files: { [GIST_FILE]: { content: JSON.stringify(S) } }
+  })});
+  syncCfg.lastSync = Date.now();
+  saveSyncCfg();
+}
+
+let pushTimer = null;
+function schedulePush() {
+  if (!syncOn()) return;
+  clearTimeout(pushTimer);
+  setSyncStatus("Saving…", "yellow");
+  pushTimer = setTimeout(async () => {
+    try { await syncPush(); setSyncStatus("Synced", "green"); }
+    catch(e) { console.error("sync push failed", e); setSyncStatus("Sync error", "red"); }
+  }, 1500);
+}
+const _origSave = save;
+save = function() { _origSave(); schedulePush(); };
+
+function renderSyncPanel() {
+  const p = document.getElementById("syncPanel");
+  if (!p) return;
+  if (syncOn()) {
+    const when = syncCfg.lastSync ? new Date(syncCfg.lastSync).toLocaleString("en-SG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}) : "never";
+    p.innerHTML = `<p class="hint" style="margin-bottom:8px">Your data syncs across all devices that use the same token + gist ID.</p>
+      <div class="bigstat" style="margin-bottom:10px">
+        <div class="stat"><div class="num" style="font-size:14px;font-family:inherit;letter-spacing:0">${esc(syncCfg.gistId.slice(0,8))}…</div><div class="lbl">Gist ID</div></div>
+        <div class="stat"><div class="num" style="font-size:14px;font-family:inherit;letter-spacing:0">${esc(when)}</div><div class="lbl">Last sync</div></div>
+      </div>
+      <div class="row2">
+        <button class="ghost" id="syncPullNow" style="width:100%">Pull now</button>
+        <button class="ghost" id="syncPushNow" style="width:100%">Push now</button>
+      </div>
+      <button class="ghost" id="syncShowId" style="width:100%; margin-top:8px">Show full gist ID</button>
+      <button class="ghost" id="syncDisconnect" style="width:100%; margin-top:8px; color:var(--red)">Disconnect sync</button>`;
+
+    document.getElementById("syncPullNow").onclick = async () => {
+      if (!confirm("Pull from gist? This replaces local data with what's in the gist.")) return;
+      setSyncStatus("Pulling…","yellow");
+      try { await syncPull(); setSyncStatus("Synced","green"); renderAll(); renderSyncPanel(); alert("Pulled from gist."); }
+      catch(e) { setSyncStatus("Sync error","red"); alert("Pull failed: " + e.message); }
+    };
+    document.getElementById("syncPushNow").onclick = async () => {
+      setSyncStatus("Pushing…","yellow");
+      try { await syncPush(); setSyncStatus("Synced","green"); renderSyncPanel(); alert("Pushed to gist."); }
+      catch(e) { setSyncStatus("Sync error","red"); alert("Push failed: " + e.message); }
+    };
+    document.getElementById("syncShowId").onclick = () => prompt("Gist ID (copy this and paste it on your other device):", syncCfg.gistId);
+    document.getElementById("syncDisconnect").onclick = () => {
+      if (!confirm("Disconnect sync on this device? Local data is kept; the gist itself is untouched.")) return;
+      syncCfg = null; localStorage.removeItem(SYNC_KEY);
+      setSyncStatus("Off"); renderSyncPanel();
+    };
+  } else {
+    p.innerHTML = `<p class="hint" style="margin-bottom:8px">Keep your logs, weights, and goals in sync across iPhone + desktop using a private GitHub Gist.</p>
+      <ol class="bullets" style="padding-left:18px; font-size:13px; margin-bottom:8px">
+        <li>Open <a class="vlink" href="https://github.com/settings/tokens/new?scopes=gist&description=BJJ%20Training%20Hub" target="_blank" rel="noopener">this link</a> to create a <b>classic</b> token. The <b>gist</b> scope is pre-selected — set an expiry, then <b>Generate token</b>.</li>
+        <li><b>Important:</b> use the <i>classic</i> token page (the link above). Fine-grained tokens can't create gists.</li>
+        <li>Paste the <code>ghp_...</code> token below to set up this device.</li>
+        <li>On your other devices: paste the same token. It finds your gist automatically, no ID needed.</li>
+      </ol>
+      <label class="f">GitHub token (gist scope)</label>
+      <input type="text" id="syncTok" placeholder="github_pat_..." autocomplete="off" autocapitalize="off">
+      <label class="f">Gist ID (optional)</label>
+      <input type="text" id="syncGid" placeholder="leave blank to auto-find your gist" autocomplete="off" autocapitalize="off">
+      <button class="primary" id="syncConnect">Connect</button>`;
+    document.getElementById("syncConnect").onclick = async () => {
+      const tok = document.getElementById("syncTok").value.trim();
+      const gid = document.getElementById("syncGid").value.trim();
+      if (!tok) { alert("Paste your GitHub token."); return; }
+      syncCfg = { token: tok };
+      setSyncStatus("Connecting…","yellow");
+      try {
+        if (gid) {
+          // Existing gist — pull data from it
+          syncCfg.gistId = gid;
+          if (!confirm("Pull data from this gist? This replaces local data with the gist's contents.")) {
+            setSyncStatus("Off"); syncCfg = null; return;
+          }
+          await syncPull();
+          renderAll();
+        } else {
+          const found = await syncFindGist();
+          if (found) {
+            syncCfg.gistId = found;
+            await syncPull();
+            renderAll();
+          } else {
+            await syncCreateGist();
+            alert("Sync set up. A new private gist was created. On your other devices, just paste the same token and they find it automatically.");
+          }
+        }
+        saveSyncCfg();
+        setSyncStatus("Synced","green");
+        renderSyncPanel();
+      } catch(e) {
+        setSyncStatus("Sync error","red");
+        let msg = "Connect failed: " + e.message;
+        if (/403/.test(e.message) && /not accessible/i.test(e.message)) {
+          msg = "That token can't create gists. You probably created a fine-grained token — those don't work for gists. Create a classic token instead at github.com/settings/tokens/new with the 'gist' scope checked.";
+        } else if (/401/.test(e.message)) {
+          msg = "Token rejected (401). Check that you copied the whole token, that it hasn't expired, and that it has the 'gist' scope.";
+        }
+        alert(msg);
+        syncCfg = null;
+      }
+    };
+  }
+}
+
+async function syncOnLoad() {
+  if (!syncOn()) { setSyncStatus("Off"); return; }
+  setSyncStatus("Pulling…","yellow");
+  try {
+    const ok = await syncPull();
+    setSyncStatus(ok ? "Synced" : "Sync error", ok ? "green" : "red");
+    if (ok) renderAll();
+  } catch(e) { console.error("sync onload failed", e); setSyncStatus("Sync error","red"); }
+}
+
+// Sync panel lives in the Me tab now; it is refreshed from showView("profile").
+
+/* install hint: show in Safari when not running standalone */
+if (!window.navigator.standalone && /iPhone|iPad/.test(navigator.userAgent)) {
+  document.getElementById("a2hs").style.display = "block";
+}
+
+load();
+renderAll();
+syncVideoFromData();
+syncOnLoad();
+</script>
+</body>
+</html>
